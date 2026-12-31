@@ -1307,8 +1307,8 @@
             const c = children.find(x => x.id === id);
             const name = c ? c.fullName : 'este niño';
             openConfirmDeleteModal(
-                '¿Eliminar niño?',
-                `¿Seguro que deseas eliminar a "${name}" del directorio?`,
+                `¿Estás seguro que quieres eliminar a ${name}?`,
+                'Se quitará del directorio de niños. Esta acción no se puede deshacer.',
                 () => {
                     children = children.filter(item => item.id !== id);
                     saveData();
@@ -1403,307 +1403,77 @@
             document.getElementById('editRecordModal').style.display = 'none';
         }
         function deleteRecord(id) {
-            records = records.filter(r => r.id !== id);
-            saveData();
-            renderAll();
-            showToast('Registro eliminado', '🗑️');
+            const r = records.find(x => x.id === id);
+            const name = r ? r.childName : 'este registro';
+            openConfirmDeleteModal(
+                `¿Estás seguro que quieres eliminar el registro de ${name}?`,
+                'Esta acción no se puede deshacer.',
+                () => {
+                    records = records.filter(item => item.id !== id);
+                    saveData();
+                    renderAll();
+                    showToast('Registro eliminado', '🗑️');
+                }
+            );
         }
         window.openEditRecordModal = openEditRecordModal;
         window.closeEditRecordModal = closeEditRecordModal;
         window.deleteRecord = deleteRecord;
 
-        document.getElementById('editRecordForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const id = document.getElementById('editRecordId').value;
-            const r = records.find(x => x.id === id);
-            if (r) {
-                r.status = document.getElementById('editRecordStatus').value;
-                r.bible = document.getElementById('editRecordBible').checked;
-                if (r.bible) r.status = 'present';
-                r.teacherName = currentUser ? currentUser.name : r.teacherName;
-                r.fullStr = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
-            }
-            saveData();
-            closeEditRecordModal();
-            renderAll();
-            showToast('Registro actualizado');
-        });
-
-        document.getElementById('exportCsvBtn').addEventListener('click', () => {
-            const list = getFilteredHistory();
-            if (list.length === 0) { showToast('No hay registros para exportar', '⚠️'); return; }
-            const headers = ['Fecha', 'Niño', 'Clase', 'Asistencia', 'Biblia', 'Registrado por', 'Hora'];
-            const rows = list.map(r => [
-                formatISOToDMY(r.date),
-                `"${(r.childName || '').replace(/"/g, '""')}"`,
-                `"${(r.room || '').replace(/"/g, '""')}"`,
-                r.status === 'present' ? 'Asistió' : 'Faltó',
-                r.bible ? 'Sí' : 'No',
-                `"${(r.teacherName || '').replace(/"/g, '""')}"`,
-                r.fullStr || ''
-            ].join(','));
-            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `reporte-tfk-${getTodayISO()}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('CSV exportado');
-        });
-
-        // ======================== EXCEL, CSV E IMPRESIÓN (DIRECTORIO E HISTORIAL) ========================
-        function printHtmlReport(title, subtitle, headers, rowsHtml) {
-            const win = window.open('', '_blank');
-            if (!win) { showToast('Permite las ventanas emergentes para imprimir', '⚠️'); return; }
-            win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${title}</title>
-                <style>
-                    body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; }
-                    h1 { color: #1D3E8A; margin: 0 0 4px; font-size: 20px; }
-                    p { color: #64748b; margin: 0 0 16px; font-size: 12px; }
-                    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-                    th { background: #1D3E8A; color: #fff; text-align: left; padding: 8px; }
-                    td { border: 1px solid #cbd5e1; padding: 8px; }
-                    tr:nth-child(even) td { background: #f8fafc; }
-                    @media print { body { padding: 0; } }
-                </style></head><body>
-                <h1>${title}</h1>
-                <p>${subtitle}</p>
-                <table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>
-                <script>window.onload = function(){ window.print(); }<\/script>
-                </body></html>`);
-            win.document.close();
-        }
-
-        function getFilteredDirectoryList() {
-            const q = document.getElementById('filterDirSearch').value.trim().toLowerCase();
-            const room = document.getElementById('filterDirRoom').value;
-            const gender = document.getElementById('filterDirGender').value;
-            return children.filter(c => {
-                const matchQ = !q || c.fullName.toLowerCase().includes(q) || (c.tutor || '').toLowerCase().includes(q);
-                const matchRoom = room === 'Todas' || c.room === room;
-                const cGender = c.gender || 'Sin especificar';
-                const matchGender = gender === 'Todos' || cGender === gender;
-                return matchQ && matchRoom && matchGender;
-            });
-        }
-
-        // Descargar Plantilla Excel
-        document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
-            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el generador de Excel', '⚠️'); return; }
-            const sampleRows = [
-                { 'Nombre Completo': 'Mateo Pérez', 'Clase': 'PARVULITOS (3-5 AÑOS)', 'Sexo': 'Hombre', 'Fecha de Nacimiento': '2021-05-14', 'Tutor': 'María Gómez' },
-                { 'Nombre Completo': 'Sofía López', 'Clase': 'PRINCIPIANTES (6-8 AÑOS)', 'Sexo': 'Mujer', 'Fecha de Nacimiento': '2018-09-20', 'Tutor': 'Carlos López' },
-                { 'Nombre Completo': 'Daniel Rojas', 'Clase': 'PRIMARIOS (9 A 12 AÑOS)', 'Sexo': 'Hombre', 'Fecha de Nacimiento': '2015-03-10', 'Tutor': 'Ana Rojas' }
-            ];
-            const ws = XLSX.utils.json_to_sheet(sampleRows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Plantilla Niños');
-            XLSX.writeFile(wb, 'plantilla-ninos-torre-fuerte-kids.xlsx');
-            showToast('Plantilla Excel descargada');
-        });
-
-        // Imprimir Plantilla en blanco
-        document.getElementById('printTemplateBtn').addEventListener('click', () => {
-            const headers = ['N°', 'Nombre Completo', 'Clase (Parvulitos/Principiantes/Primarios)', 'Sexo (H/M)', 'Fecha de Nacimiento', 'Tutor'];
-            const rows = Array.from({ length: 18 }, (_, i) =>
-                `<tr><td>${i + 1}</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>`
-            ).join('');
-            printHtmlReport('Torre Fuerte Kids — Plantilla de Registro de Niños', 'Completa los datos para registrar o pasar al sistema.', headers, rows);
-        });
-
-        // Subir Archivo Excel (Importar niños)
-        document.getElementById('importExcelInput').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el lector de Excel', '⚠️'); return; }
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                try {
-                    const data = new Uint8Array(ev.target.result);
-                    const wb = XLSX.read(data, { type: 'array' });
-                    const ws = wb.Sheets[wb.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-                    let added = 0;
-                    rows.forEach(row => {
-                        const fullName = String(row['Nombre Completo'] || row['Nombre'] || row['nombre'] || '').trim();
-                        if (!fullName) return;
-                        const rawRoom = String(row['Clase'] || row['clase'] || '').toUpperCase();
-                        let room = 'PARVULITOS (3-5 AÑOS)';
-                        if (rawRoom.includes('PRINCIP')) room = 'PRINCIPIANTES (6-8 AÑOS)';
-                        else if (rawRoom.includes('PRIMAR')) room = 'PRIMARIOS (9 A 12 AÑOS)';
-                        const rawGender = String(row['Sexo'] || row['sexo'] || '').trim().toLowerCase();
-                        let gender = '';
-                        if (rawGender.startsWith('h') || rawGender.startsWith('m') && rawGender === 'masculino' || rawGender === 'niño') gender = 'Hombre';
-                        else if (rawGender.startsWith('f') || rawGender === 'mujer' || rawGender === 'niña') gender = 'Mujer';
-                        const birthDate = String(row['Fecha de Nacimiento'] || row['Fecha Nacimiento'] || '').trim();
-                        const tutor = String(row['Tutor'] || row['tutor'] || '').trim();
-                        children.push({
-                            id: 'child_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                            fullName, room, gender, birthDate, tutor
-                        });
-                        added++;
-                    });
-                    if (added > 0) {
-                        saveData();
-                        renderAll();
-                        showToast(`Se importaron ${added} niño(s) desde Excel`);
-                    } else {
-                        showToast('No se encontraron filas válidas en el archivo', '⚠️');
-                    }
-                } catch {
-                    showToast('Error al leer el archivo Excel', '⚠️');
-                }
-            };
-            reader.readAsArrayBuffer(file);
-            e.target.value = '';
-        });
-
-        // Imprimir Directorio / PDF
-        document.getElementById('printDirBtn').addEventListener('click', () => {
-            const list = getFilteredDirectoryList();
-            if (list.length === 0) { showToast('No hay niños para imprimir', '⚠️'); return; }
-            const headers = ['Nombre Completo', 'Sexo', 'F. Nacimiento', 'Edad', 'Clase', 'Tutor'];
-            const rows = list.map(c => {
-                const age = getChildDisplayAge(c);
-                return `<tr><td>${c.fullName}</td><td>${c.gender || '—'}</td><td>${c.birthDate ? formatISOToDMY(c.birthDate) : '—'}</td><td>${age !== '' ? `${age} años` : '—'}</td><td>${c.room}</td><td>${c.tutor || '—'}</td></tr>`;
-            }).join('');
-            printHtmlReport('Torre Fuerte Kids — Directorio de Niños', `Fecha: ${formatISOToDMY(getTodayISO())} · Total: ${list.length} niños`, headers, rows);
-        });
-
-        // Exportar Directorio Excel (.xlsx)
-        document.getElementById('exportDirXlsxBtn').addEventListener('click', () => {
-            const list = getFilteredDirectoryList();
-            if (list.length === 0) { showToast('No hay niños para exportar', '⚠️'); return; }
-            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el generador de Excel', '⚠️'); return; }
-            const data = list.map(c => ({
-                'Nombre Completo': c.fullName,
-                'Sexo': c.gender || 'Sin especificar',
-                'Fecha de Nacimiento': c.birthDate ? formatISOToDMY(c.birthDate) : '',
-                'Edad': getChildDisplayAge(c),
-                'Clase': c.room,
-                'Tutor': c.tutor || ''
-            }));
-            const ws = XLSX.utils.json_to_sheet(data);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Directorio');
-            XLSX.writeFile(wb, `directorio-tfk-${getTodayISO()}.xlsx`);
-            showToast('Directorio exportado a Excel');
-        });
-
-        // Exportar Directorio CSV
-        document.getElementById('exportDirCsvBtn').addEventListener('click', () => {
-            const list = getFilteredDirectoryList();
-            if (list.length === 0) { showToast('No hay niños para exportar', '⚠️'); return; }
-            const headers = ['Nombre Completo', 'Sexo', 'Fecha de Nacimiento', 'Edad', 'Clase', 'Tutor'];
-            const rows = list.map(c => [
-                `"${(c.fullName || '').replace(/"/g, '""')}"`,
-                c.gender || 'Sin especificar',
-                c.birthDate ? formatISOToDMY(c.birthDate) : '',
-                getChildDisplayAge(c),
-                `"${(c.room || '').replace(/"/g, '""')}"`,
-                `"${(c.tutor || '').replace(/"/g, '""')}"`
-            ].join(','));
-            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `directorio-tfk-${getTodayISO()}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Directorio CSV exportado');
-        });
-
-        // Imprimir Historial / PDF
-        document.getElementById('printHistoryBtn').addEventListener('click', () => {
-            const list = getFilteredHistory();
-            if (list.length === 0) { showToast('No hay registros para imprimir', '⚠️'); return; }
-            const headers = ['Fecha', 'Niño', 'Clase', 'Asistencia', 'Biblia', 'Registrado por', 'Hora'];
-            const rows = list.map(r => `<tr>
-                <td>${formatISOToDMY(r.date)}</td>
-                <td>${r.childName}</td>
-                <td>${r.room}</td>
-                <td>${r.status === 'present' ? 'Asistió' : 'Faltó'}</td>
-                <td>${r.bible ? 'Sí' : 'No'}</td>
-                <td>${r.teacherName || '—'}</td>
-                <td>${r.fullStr || '—'}</td>
-            </tr>`).join('');
-            printHtmlReport('Torre Fuerte Kids — Historial y Reportes', `Generado el ${formatISOToDMY(getTodayISO())} · Total: ${list.length} registros`, headers, rows);
-        });
-
-        // Exportar Historial Excel (.xlsx)
-        document.getElementById('exportHistoryXlsxBtn').addEventListener('click', () => {
-            const list = getFilteredHistory();
-            if (list.length === 0) { showToast('No hay registros para exportar', '⚠️'); return; }
-            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el generador de Excel', '⚠️'); return; }
-            const data = list.map(r => ({
-                'Fecha': formatISOToDMY(r.date),
-                'Niño': r.childName,
-                'Clase': r.room,
-                'Asistencia': r.status === 'present' ? 'Asistió' : 'Faltó',
-                'Biblia': r.bible ? 'Sí' : 'No',
-                'Registrado por': r.teacherName || '',
-                'Hora': r.fullStr || ''
-            }));
-            const ws = XLSX.utils.json_to_sheet(data);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Historial');
-            XLSX.writeFile(wb, `historial-tfk-${getTodayISO()}.xlsx`);
-            showToast('Historial exportado a Excel');
-        });
-
         // ======================== PANEL ADMIN ========================
         function renderAdmin() {
-            const teachBody = document.getElementById('teachersTableBody');
-            teachBody.innerHTML = TEACHERS_ACCOUNTS.map((acc, idx) => {
-                const rMeta = getRoleMeta(acc.role);
-                const cMeta = acc.assignedClass ? (classMeta[acc.assignedClass] || { emoji: '', badge: 'bg-slate-100 text-slate-700 border-slate-200' }) : null;
-                const classBadge = acc.assignedClass
-                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${cMeta.badge}">${cMeta.emoji ? `${cMeta.emoji} ` : ''}${acc.assignedClass}</span>`
-                    : `<span class="text-xs text-slate-400">Sin asignar / Todas</span>`;
-                const personalInfo = [
-                    acc.birthDate ? `🎂 ${formatISOToDMY(acc.birthDate)}` : '',
-                    acc.phone ? `📱 ${acc.phone}` : ''
-                ].filter(Boolean).join('<br>') || '<span class="text-xs text-slate-400">—</span>';
+            const tbody = document.getElementById('teachersTableBody');
+            if (tbody) {
+                tbody.innerHTML = TEACHERS_ACCOUNTS.map((acc, idx) => {
+                    const rMeta = getRoleMeta(acc.role);
+                    const meta = acc.assignedClass ? (classMeta[acc.assignedClass] || { emoji: '', badge: 'bg-slate-100 text-slate-700 border-slate-200' }) : null;
+                    const classHtml = acc.assignedClass
+                        ? `<span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}">${meta.emoji ? `${meta.emoji} ` : ''}${acc.assignedClass}</span>`
+                        : `<span class="text-xs text-slate-400">Sin asignar / Todas</span>`;
+                    const details = [
+                        acc.phone ? `📞 ${acc.phone}` : '',
+                        acc.birthDate ? `🎂 ${formatISOToDMY(acc.birthDate)}` : '',
+                        acc.updatedAt ? `🕒 ${acc.updatedAt}` : ''
+                    ].filter(Boolean).join(' · ') || '—';
 
-                return `
-                    <tr class="hover:bg-sky-50/50 transition">
-                        <td class="px-4 py-3 font-bold text-tfBlue">
-                            ${acc.name}
-                            ${acc.updatedAt ? `<div class="text-[10px] font-semibold text-emerald-600 mt-0.5">Actualizado: ${acc.updatedAt}</div>` : ''}
-                        </td>
-                        <td class="px-4 py-3 font-mono text-xs font-semibold text-slate-700">${acc.username}</td>
-                        <td class="px-4 py-3 font-mono text-xs text-slate-600">${acc.password}</td>
-                        <td class="px-4 py-3">
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${rMeta.badge}">
-                                ${rMeta.text}
-                            </span>
-                        </td>
-                        <td class="px-4 py-3">${classBadge}</td>
-                        <td class="px-4 py-3 text-xs text-slate-600 leading-relaxed">${personalInfo}</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
-                            <button type="button" onclick="editTeacherAccount(${idx})" class="text-tfBlue hover:bg-blue-50 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">✏️ Editar</button>
-                            ${acc.role !== 'admin' ? `<button type="button" onclick="deleteTeacherAccount(${idx})" class="text-tfPink hover:bg-pink-50 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">🗑️</button>` : ''}
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                    return `
+                        <tr class="hover:bg-sky-50/50 transition">
+                            <td class="px-4 py-3 font-bold text-tfBlue">${acc.name}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-slate-700">${acc.username}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-slate-600">${acc.password}</td>
+                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${rMeta.badge}">${rMeta.text}</span></td>
+                            <td class="px-4 py-3">${classHtml}</td>
+                            <td class="px-4 py-3 text-xs text-slate-500">${details}</td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <button type="button" onclick="editTeacherAccount(${idx})" class="text-tfBlue hover:bg-blue-50 px-2.5 py-1.5 rounded-lg text-xs font-bold">Editar</button>
+                                ${acc.role !== 'admin' ? `<button type="button" onclick="deleteTeacherAccount(${idx})" class="text-tfPink hover:bg-pink-50 px-2.5 py-1.5 rounded-lg text-xs font-bold">Eliminar</button>` : ''}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
 
-            // Resumen de actividad
             const actBody = document.getElementById('activityTableBody');
-            actBody.innerHTML = TEACHERS_ACCOUNTS.map(acc => {
-                const mine = records.filter(r => r.teacherUsername === acc.username || r.teacherName === acc.name);
-                const last = mine.length > 0 ? mine[mine.length - 1] : null;
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-2.5 font-bold text-tfBlue">${acc.name} <span class="text-xs font-normal text-slate-400">(${acc.username})</span></td>
-                        <td class="px-4 py-2.5 font-semibold text-slate-700">${mine.length}</td>
-                        <td class="px-4 py-2.5 text-xs text-slate-500">${last ? `${formatISOToDMY(last.date)} · ${last.fullStr || ''}` : 'Sin registros aún'}</td>
-                    </tr>
-                `;
-            }).join('');
+            if (actBody) {
+                const map = {};
+                records.forEach(r => {
+                    const key = r.teacherName || r.teacherUsername || 'Desconocido';
+                    if (!map[key]) map[key] = { count: 0, last: '' };
+                    map[key].count++;
+                    const stamp = `${formatISOToDMY(r.date)} ${r.fullStr || ''}`.trim();
+                    if (!map[key].last || stamp > map[key].last) map[key].last = stamp;
+                });
+                const entries = Object.entries(map);
+                actBody.innerHTML = entries.length === 0
+                    ? '<tr><td colspan="3" class="px-4 py-4 text-center text-slate-400 text-xs font-semibold">Aún no hay actividad registrada.</td></tr>'
+                    : entries.map(([name, info]) => `
+                        <tr class="hover:bg-sky-50/50 transition">
+                            <td class="px-4 py-2.5 font-bold text-tfBlue">${name}</td>
+                            <td class="px-4 py-2.5 font-semibold text-slate-700">${info.count}</td>
+                            <td class="px-4 py-2.5 text-xs text-slate-500">${info.last || '—'}</td>
+                        </tr>
+                    `).join('');
+            }
         }
 
         function editTeacherAccount(idx) {
@@ -1713,21 +1483,25 @@
             document.getElementById('teacherNameInput').value = acc.name;
             document.getElementById('teacherUserInput').value = acc.username;
             document.getElementById('teacherPassInput').value = acc.password;
-            const roleEl = document.getElementById('teacherRoleInput');
-            if (roleEl) roleEl.value = roleLabels[acc.role] ? acc.role : 'teacher';
-            const classEl = document.getElementById('teacherClassInput');
-            if (classEl) classEl.value = acc.assignedClass || '';
-            document.getElementById('teacherSubmitBtn').textContent = '✏️ Actualizar Cuenta';
+            document.getElementById('teacherRoleInput').value = acc.role || 'teacher';
+            document.getElementById('teacherClassInput').value = acc.assignedClass || '';
+            document.getElementById('teacherSubmitBtn').textContent = 'Actualizar Cuenta';
             document.getElementById('teacherCancelEditBtn').style.display = 'inline-block';
-            document.getElementById('teacherForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
-            document.getElementById('teacherNameInput').focus();
         }
+
+        function resetTeacherForm() {
+            document.getElementById('teacherEditIndex').value = '-1';
+            document.getElementById('teacherForm').reset();
+            document.getElementById('teacherSubmitBtn').textContent = '+ Guardar Cuenta';
+            document.getElementById('teacherCancelEditBtn').style.display = 'none';
+        }
+
         function deleteTeacherAccount(idx) {
             const acc = TEACHERS_ACCOUNTS[idx];
             if (!acc || acc.role === 'admin') return;
             openConfirmDeleteModal(
-                '¿Eliminar cuenta?',
-                `¿Seguro que deseas eliminar la cuenta de "${acc.name}" (${acc.username})?`,
+                `¿Estás seguro que quieres eliminar a ${acc.name}?`,
+                `Se eliminará la cuenta (${acc.username}). Esta acción no se puede deshacer.`,
                 () => {
                     TEACHERS_ACCOUNTS.splice(idx, 1);
                     saveData();
@@ -1735,12 +1509,6 @@
                     showToast('Cuenta eliminada', '🗑️');
                 }
             );
-        }
-        function resetTeacherForm() {
-            document.getElementById('teacherEditIndex').value = '-1';
-            document.getElementById('teacherForm').reset();
-            document.getElementById('teacherSubmitBtn').textContent = '+ Guardar Cuenta';
-            document.getElementById('teacherCancelEditBtn').style.display = 'none';
         }
         window.editTeacherAccount = editTeacherAccount;
         window.deleteTeacherAccount = deleteTeacherAccount;
