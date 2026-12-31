@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Torre Fuerte Kids - Control de Asistencia y Biblias</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librería SheetJS para importar y exportar Excel (.xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -337,51 +339,98 @@
 
             <!-- ==================== VISTA 2: DIRECTORIO DE NIÑOS ==================== -->
             <section id="viewDirectory" style="display: none;" class="space-y-5 animate-fade">
+                <!-- Barra de Plantilla Excel -->
+                <div class="kids-card p-4 sm:p-5 border-2 border-emerald-200 bg-emerald-50/40 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-display text-base sm:text-lg font-bold text-tfBlue">Carga masiva desde Excel</h3>
+                        <p class="text-xs text-slate-500 font-medium">Descarga la plantilla, llénala con los niños y súbela aquí para registrarlos en un segundo.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="downloadTemplateBtn"
+                                class="bg-tfYellow hover:bg-amber-400 text-tfBlue px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                            📥 Descargar Plantilla Excel
+                        </button>
+                        <button type="button" id="printTemplateBtn"
+                                class="bg-tfBlue hover:bg-blue-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                            🖨️ Imprimir Plantilla
+                        </button>
+                        <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition inline-flex items-center gap-1">
+                            📤 Subir Archivo Excel
+                            <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
                 <div class="kids-card p-4 sm:p-5 border border-slate-200 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="font-display text-xl font-bold text-tfBlue">Directorio de Niños</h2>
                             <p class="text-xs text-slate-500 font-medium">Administra la lista completa de niños registrados.</p>
                         </div>
-                        <button type="button" id="openAddChildBtn"
-                                class="bg-tfBlue hover:bg-blue-900 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition">
-                            + Agregar Niño
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="printDirBtn"
+                                    class="bg-tfBlue hover:bg-blue-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                                🖨️ Imprimir / PDF
+                            </button>
+                            <button type="button" id="exportDirXlsxBtn"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                                📊 Exportar Excel (.xlsx)
+                            </button>
+                            <button type="button" id="exportDirCsvBtn"
+                                    class="bg-tfSky hover:bg-sky-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                                📄 Exportar CSV
+                            </button>
+                            <button type="button" id="openAddChildBtn"
+                                    class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition">
+                                + Agregar Niño
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <input type="text" id="filterDirSearch" placeholder="Buscar por nombre o tutor..."
-                               class="rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
-                        <select id="filterDirRoom"
-                                class="rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
-                            <option value="Todas">Todas las clases</option>
-                            <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
-                            <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
-                            <option value="PRIMARIOS (9 A 12 AÑOS)">⭐ PRIMARIOS (9 A 12 AÑOS)</option>
-                        </select>
-                        <select id="filterDirGender"
-                                class="rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
-                            <option value="Todos">Todos (H / M)</option>
-                            <option value="Hombre">👦 Hombre</option>
-                            <option value="Mujer">👧 Mujer</option>
-                            <option value="Sin especificar">Sin especificar</option>
-                        </select>
+                    <!-- Filtros del Directorio -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+                        <div>
+                            <label for="filterDirSearch" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Buscar niño o tutor</label>
+                            <input type="text" id="filterDirSearch" placeholder="Nombre del niño o tutor..."
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label for="filterDirRoom" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Clase</label>
+                            <select id="filterDirRoom"
+                                    class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                                <option value="Todas">Todas las clases</option>
+                                <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
+                                <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
+                                <option value="PRIMARIOS (9 A 12 AÑOS)">⭐ PRIMARIOS (9 A 12 AÑOS)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterDirGender" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Sexo</label>
+                            <select id="filterDirGender"
+                                    class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                                <option value="Todos">Todos (H / M)</option>
+                                <option value="Hombre">👦 Hombre</option>
+                                <option value="Mujer">👧 Mujer</option>
+                                <option value="Sin especificar">Sin especificar</option>
+                            </select>
+                        </div>
                     </div>
 
+                    <!-- Contadores rápidos -->
                     <div class="flex flex-wrap gap-3 text-xs font-bold">
-                        <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700">Total: <span id="dirTotalCount">0</span></span>
-                        <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800">👦 Hombres: <span id="dirBoysCount">0</span></span>
-                        <span class="px-3 py-1 rounded-full bg-pink-100 text-tfPink">👧 Mujeres: <span id="dirGirlsCount">0</span></span>
+                        <span class="bg-slate-100 text-tfBlue px-3 py-1.5 rounded-xl">Total: <span id="dirTotalCount">0</span></span>
+                        <span class="bg-sky-100 text-sky-800 px-3 py-1.5 rounded-xl">👦 Hombres: <span id="dirBoysCount">0</span></span>
+                        <span class="bg-pink-100 text-tfPink px-3 py-1.5 rounded-xl">👧 Mujeres: <span id="dirGirlsCount">0</span></span>
                     </div>
                 </div>
 
-                <!-- Tabla del directorio -->
+                <!-- Tabla del Directorio -->
                 <div class="kids-card border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm text-left">
                             <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
                                 <tr>
-                                    <th class="px-4 py-3">Nombre Completo</th>
+                                    <th class="px-4 py-3">Nombre</th>
                                     <th class="px-4 py-3">Sexo</th>
                                     <th class="px-4 py-3">F. Nacimiento</th>
                                     <th class="px-4 py-3">Edad</th>
@@ -402,24 +451,35 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="font-display text-xl font-bold text-tfBlue">Historial y Reportes</h2>
-                            <p class="text-xs text-slate-500 font-medium">Filtra registros por fecha, clase, usuario o niño y exporta a CSV.</p>
+                            <p class="text-xs text-slate-500 font-medium">Filtra registros por fecha, clase, usuario o niño y exporta.</p>
                         </div>
-                        <button type="button" id="exportCsvBtn"
-                                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition">
-                            Exportar CSV
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="printHistoryBtn"
+                                    class="bg-tfBlue hover:bg-blue-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                                🖨️ Imprimir / PDF
+                            </button>
+                            <button type="button" id="exportHistoryXlsxBtn"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                                📊 Excel (.xlsx)
+                            </button>
+                            <button type="button" id="exportCsvBtn"
+                                    class="bg-tfSky hover:bg-sky-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition">
+                                📄 CSV
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <!-- Filtros del Historial -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
                         <div>
                             <label for="filterHistoryDate" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Fecha</label>
                             <input type="date" id="filterHistoryDate"
-                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
                         </div>
                         <div>
                             <label for="filterHistoryRoom" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Clase</label>
                             <select id="filterHistoryRoom"
-                                    class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                                    class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
                                 <option value="Todas">Todas las clases</option>
                                 <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
                                 <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
@@ -429,16 +489,17 @@
                         <div>
                             <label for="filterHistoryTeacher" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Registrado por</label>
                             <input type="text" id="filterHistoryTeacher" placeholder="Nombre del maestro..."
-                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
                         </div>
                         <div>
                             <label for="filterHistoryChild" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Niño</label>
                             <input type="text" id="filterHistoryChild" placeholder="Nombre del niño..."
-                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
                         </div>
                     </div>
                 </div>
 
+                <!-- Tabla del Historial -->
                 <div class="kids-card border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm text-left">
@@ -621,6 +682,11 @@
                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
                     </div>
                 </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Observaciones (opcional)</label>
+                    <textarea id="childNotes" rows="2" placeholder="Ej. Alergias, número de emergencia, indicaciones especiales..."
+                              class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky resize-none"></textarea>
+                </div>
                 <div class="flex justify-end gap-2 pt-3">
                     <button type="button" onclick="closeChildModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancelar</button>
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-tfBlue hover:bg-blue-900 text-white text-sm font-bold shadow">Guardar Niño</button>
@@ -629,91 +695,87 @@
         </div>
     </div>
 
-    <!-- ======================== MODAL EDITAR REGISTRO ======================== -->
-    <div id="editRecordModal" style="display: none;" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 animate-fade">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="font-display text-xl font-bold text-tfBlue">Editar Registro</h3>
-                <button type="button" onclick="closeEditRecordModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
-            </div>
-            <form id="editRecordForm" class="space-y-3">
-                <input type="hidden" id="editRecordId">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Estado de asistencia</label>
-                    <select id="editRecordStatus"
-                            class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
-                        <option value="present">Asistió</option>
-                        <option value="absent">Faltó</option>
-                    </select>
-                </div>
-                <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer pt-1">
-                    <input type="checkbox" id="editRecordBible" class="w-4 h-4 accent-tfYellow">
-                    Trajo Biblia
-                </label>
-                <div class="flex justify-end gap-2 pt-3">
-                    <button type="button" onclick="closeEditRecordModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancelar</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-tfBlue hover:bg-blue-900 text-white text-sm font-bold shadow">Actualizar</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ======================== MODAL MI CUENTA ======================== -->
+    <!-- ======================== MODAL MI CUENTA (AUTOGESTIÓN) ======================== -->
     <div id="myAccountModal" style="display: none;" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 animate-fade max-h-[92vh] overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 animate-fade max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
-                <div>
-                    <h3 class="font-display text-xl font-bold text-tfBlue">Mi Cuenta</h3>
-                    <p class="text-xs text-slate-500 font-medium">Completa tus datos personales y credenciales de acceso.</p>
-                </div>
+                <h3 class="font-display text-xl font-bold text-tfBlue">Mi Cuenta</h3>
                 <button type="button" onclick="closeMyAccountModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
             </div>
             <form id="myAccountForm" class="space-y-3">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombres</label>
-                        <input type="text" id="myAccFirstName" required placeholder="Ej. Ana María"
+                        <input type="text" id="myAccFirstName" required placeholder="Tus nombres"
                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Apellidos</label>
-                        <input type="text" id="myAccLastName" required placeholder="Ej. López Pérez"
+                        <input type="text" id="myAccLastName" required placeholder="Tus apellidos"
                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Fecha de Nacimiento</label>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Fecha de nacimiento</label>
                         <input type="date" id="myAccBirthDate"
                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Celular</label>
-                        <input type="tel" id="myAccPhone" placeholder="Ej. 987654321"
+                        <input type="tel" id="myAccPhone" placeholder="Ej. 999 888 777"
                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
                     </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Clase Asignada (solo lectura)</label>
                     <input type="text" id="myAccAssignedClass" readonly
-                           class="w-full rounded-xl border-2 border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-tfBlue cursor-not-allowed">
-                    <p class="text-[11px] text-slate-400 mt-1">Asignada por el administrador. Puedes seguir tomando asistencia en todas las clases.</p>
+                           class="w-full rounded-xl border-2 border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-slate-600 cursor-not-allowed">
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Usuario</label>
-                        <input type="text" id="myAccUsername" required autocomplete="username" placeholder="Escribe tu usuario"
+                        <input type="text" id="myAccUsername" required
                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Contraseña</label>
-                        <input type="text" id="myAccPassword" required autocomplete="new-password" placeholder="Escribe tu nueva contraseña"
+                        <input type="text" id="myAccPassword" required
                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-3">
                     <button type="button" onclick="closeMyAccountModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancelar</button>
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-tfBlue hover:bg-blue-900 text-white text-sm font-bold shadow">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================== MODAL EDITAR REGISTRO ======================== -->
+    <div id="editRecordModal" style="display: none;" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-fade">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-xl font-bold text-tfBlue">Editar Registro</h3>
+                <button type="button" onclick="closeEditRecordModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
+            </div>
+            <form id="editRecordForm" class="space-y-4">
+                <input type="hidden" id="editRecordId">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Asistencia</label>
+                    <select id="editRecordStatus"
+                            class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                        <option value="present">Asistió</option>
+                        <option value="absent">Faltó</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="editRecordBible" class="w-4 h-4 rounded accent-tfBlue">
+                    Trajo Biblia (SÍ)
+                </label>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditRecordModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-tfBlue hover:bg-blue-900 text-white text-sm font-bold shadow">Actualizar</button>
                 </div>
             </form>
         </div>
@@ -1196,6 +1258,7 @@
             document.getElementById('childGender').value = c.gender || '';
             document.getElementById('childBirthDate').value = c.birthDate || '';
             document.getElementById('childTutor').value = c.tutor || '';
+            document.getElementById('childNotes').value = c.notes || '';
             document.getElementById('childModal').style.display = 'flex';
         }
         function closeChildModal() {
@@ -1221,7 +1284,8 @@
                 room: document.getElementById('childRoom').value,
                 gender: document.getElementById('childGender').value,
                 birthDate: document.getElementById('childBirthDate').value,
-                tutor: document.getElementById('childTutor').value.trim()
+                tutor: document.getElementById('childTutor').value.trim(),
+                notes: document.getElementById('childNotes').value.trim()
             };
             if (id) {
                 const idx = children.findIndex(c => c.id === id);
@@ -1340,6 +1404,207 @@
             a.click();
             URL.revokeObjectURL(url);
             showToast('CSV exportado');
+        });
+
+        // ======================== EXCEL, CSV E IMPRESIÓN (DIRECTORIO E HISTORIAL) ========================
+        function printHtmlReport(title, subtitle, headers, rowsHtml) {
+            const win = window.open('', '_blank');
+            if (!win) { showToast('Permite las ventanas emergentes para imprimir', '⚠️'); return; }
+            win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${title}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; }
+                    h1 { color: #1D3E8A; margin: 0 0 4px; font-size: 20px; }
+                    p { color: #64748b; margin: 0 0 16px; font-size: 12px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+                    th { background: #1D3E8A; color: #fff; text-align: left; padding: 8px; }
+                    td { border: 1px solid #cbd5e1; padding: 8px; }
+                    tr:nth-child(even) td { background: #f8fafc; }
+                    @media print { body { padding: 0; } }
+                </style></head><body>
+                <h1>${title}</h1>
+                <p>${subtitle}</p>
+                <table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>
+                <script>window.onload = function(){ window.print(); }<\/script>
+                </body></html>`);
+            win.document.close();
+        }
+
+        function getFilteredDirectoryList() {
+            const q = document.getElementById('filterDirSearch').value.trim().toLowerCase();
+            const room = document.getElementById('filterDirRoom').value;
+            const gender = document.getElementById('filterDirGender').value;
+            return children.filter(c => {
+                const matchQ = !q || c.fullName.toLowerCase().includes(q) || (c.tutor || '').toLowerCase().includes(q);
+                const matchRoom = room === 'Todas' || c.room === room;
+                const cGender = c.gender || 'Sin especificar';
+                const matchGender = gender === 'Todos' || cGender === gender;
+                return matchQ && matchRoom && matchGender;
+            });
+        }
+
+        // Descargar Plantilla Excel
+        document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el generador de Excel', '⚠️'); return; }
+            const sampleRows = [
+                { 'Nombre Completo': 'Mateo Pérez', 'Clase': 'PARVULITOS (3-5 AÑOS)', 'Sexo': 'Hombre', 'Fecha de Nacimiento': '2021-05-14', 'Tutor': 'María Gómez' },
+                { 'Nombre Completo': 'Sofía López', 'Clase': 'PRINCIPIANTES (6-8 AÑOS)', 'Sexo': 'Mujer', 'Fecha de Nacimiento': '2018-09-20', 'Tutor': 'Carlos López' },
+                { 'Nombre Completo': 'Daniel Rojas', 'Clase': 'PRIMARIOS (9 A 12 AÑOS)', 'Sexo': 'Hombre', 'Fecha de Nacimiento': '2015-03-10', 'Tutor': 'Ana Rojas' }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sampleRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Plantilla Niños');
+            XLSX.writeFile(wb, 'plantilla-ninos-torre-fuerte-kids.xlsx');
+            showToast('Plantilla Excel descargada');
+        });
+
+        // Imprimir Plantilla en blanco
+        document.getElementById('printTemplateBtn').addEventListener('click', () => {
+            const headers = ['N°', 'Nombre Completo', 'Clase (Parvulitos/Principiantes/Primarios)', 'Sexo (H/M)', 'Fecha de Nacimiento', 'Tutor'];
+            const rows = Array.from({ length: 18 }, (_, i) =>
+                `<tr><td>${i + 1}</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>`
+            ).join('');
+            printHtmlReport('Torre Fuerte Kids — Plantilla de Registro de Niños', 'Completa los datos para registrar o pasar al sistema.', headers, rows);
+        });
+
+        // Subir Archivo Excel (Importar niños)
+        document.getElementById('importExcelInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el lector de Excel', '⚠️'); return; }
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = new Uint8Array(ev.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+                    let added = 0;
+                    rows.forEach(row => {
+                        const fullName = String(row['Nombre Completo'] || row['Nombre'] || row['nombre'] || '').trim();
+                        if (!fullName) return;
+                        const rawRoom = String(row['Clase'] || row['clase'] || '').toUpperCase();
+                        let room = 'PARVULITOS (3-5 AÑOS)';
+                        if (rawRoom.includes('PRINCIP')) room = 'PRINCIPIANTES (6-8 AÑOS)';
+                        else if (rawRoom.includes('PRIMAR')) room = 'PRIMARIOS (9 A 12 AÑOS)';
+                        const rawGender = String(row['Sexo'] || row['sexo'] || '').trim().toLowerCase();
+                        let gender = '';
+                        if (rawGender.startsWith('h') || rawGender.startsWith('m') && rawGender === 'masculino' || rawGender === 'niño') gender = 'Hombre';
+                        else if (rawGender.startsWith('f') || rawGender === 'mujer' || rawGender === 'niña') gender = 'Mujer';
+                        const birthDate = String(row['Fecha de Nacimiento'] || row['Fecha Nacimiento'] || '').trim();
+                        const tutor = String(row['Tutor'] || row['tutor'] || '').trim();
+                        children.push({
+                            id: 'child_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            fullName, room, gender, birthDate, tutor
+                        });
+                        added++;
+                    });
+                    if (added > 0) {
+                        saveData();
+                        renderAll();
+                        showToast(`Se importaron ${added} niño(s) desde Excel`);
+                    } else {
+                        showToast('No se encontraron filas válidas en el archivo', '⚠️');
+                    }
+                } catch {
+                    showToast('Error al leer el archivo Excel', '⚠️');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = '';
+        });
+
+        // Imprimir Directorio / PDF
+        document.getElementById('printDirBtn').addEventListener('click', () => {
+            const list = getFilteredDirectoryList();
+            if (list.length === 0) { showToast('No hay niños para imprimir', '⚠️'); return; }
+            const headers = ['Nombre Completo', 'Sexo', 'F. Nacimiento', 'Edad', 'Clase', 'Tutor'];
+            const rows = list.map(c => {
+                const age = getChildDisplayAge(c);
+                return `<tr><td>${c.fullName}</td><td>${c.gender || '—'}</td><td>${c.birthDate ? formatISOToDMY(c.birthDate) : '—'}</td><td>${age !== '' ? `${age} años` : '—'}</td><td>${c.room}</td><td>${c.tutor || '—'}</td></tr>`;
+            }).join('');
+            printHtmlReport('Torre Fuerte Kids — Directorio de Niños', `Fecha: ${formatISOToDMY(getTodayISO())} · Total: ${list.length} niños`, headers, rows);
+        });
+
+        // Exportar Directorio Excel (.xlsx)
+        document.getElementById('exportDirXlsxBtn').addEventListener('click', () => {
+            const list = getFilteredDirectoryList();
+            if (list.length === 0) { showToast('No hay niños para exportar', '⚠️'); return; }
+            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el generador de Excel', '⚠️'); return; }
+            const data = list.map(c => ({
+                'Nombre Completo': c.fullName,
+                'Sexo': c.gender || 'Sin especificar',
+                'Fecha de Nacimiento': c.birthDate ? formatISOToDMY(c.birthDate) : '',
+                'Edad': getChildDisplayAge(c),
+                'Clase': c.room,
+                'Tutor': c.tutor || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Directorio');
+            XLSX.writeFile(wb, `directorio-tfk-${getTodayISO()}.xlsx`);
+            showToast('Directorio exportado a Excel');
+        });
+
+        // Exportar Directorio CSV
+        document.getElementById('exportDirCsvBtn').addEventListener('click', () => {
+            const list = getFilteredDirectoryList();
+            if (list.length === 0) { showToast('No hay niños para exportar', '⚠️'); return; }
+            const headers = ['Nombre Completo', 'Sexo', 'Fecha de Nacimiento', 'Edad', 'Clase', 'Tutor'];
+            const rows = list.map(c => [
+                `"${(c.fullName || '').replace(/"/g, '""')}"`,
+                c.gender || 'Sin especificar',
+                c.birthDate ? formatISOToDMY(c.birthDate) : '',
+                getChildDisplayAge(c),
+                `"${(c.room || '').replace(/"/g, '""')}"`,
+                `"${(c.tutor || '').replace(/"/g, '""')}"`
+            ].join(','));
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `directorio-tfk-${getTodayISO()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Directorio CSV exportado');
+        });
+
+        // Imprimir Historial / PDF
+        document.getElementById('printHistoryBtn').addEventListener('click', () => {
+            const list = getFilteredHistory();
+            if (list.length === 0) { showToast('No hay registros para imprimir', '⚠️'); return; }
+            const headers = ['Fecha', 'Niño', 'Clase', 'Asistencia', 'Biblia', 'Registrado por', 'Hora'];
+            const rows = list.map(r => `<tr>
+                <td>${formatISOToDMY(r.date)}</td>
+                <td>${r.childName}</td>
+                <td>${r.room}</td>
+                <td>${r.status === 'present' ? 'Asistió' : 'Faltó'}</td>
+                <td>${r.bible ? 'Sí' : 'No'}</td>
+                <td>${r.teacherName || '—'}</td>
+                <td>${r.fullStr || '—'}</td>
+            </tr>`).join('');
+            printHtmlReport('Torre Fuerte Kids — Historial y Reportes', `Generado el ${formatISOToDMY(getTodayISO())} · Total: ${list.length} registros`, headers, rows);
+        });
+
+        // Exportar Historial Excel (.xlsx)
+        document.getElementById('exportHistoryXlsxBtn').addEventListener('click', () => {
+            const list = getFilteredHistory();
+            if (list.length === 0) { showToast('No hay registros para exportar', '⚠️'); return; }
+            if (typeof XLSX === 'undefined') { showToast('No se pudo cargar el generador de Excel', '⚠️'); return; }
+            const data = list.map(r => ({
+                'Fecha': formatISOToDMY(r.date),
+                'Niño': r.childName,
+                'Clase': r.room,
+                'Asistencia': r.status === 'present' ? 'Asistió' : 'Faltó',
+                'Biblia': r.bible ? 'Sí' : 'No',
+                'Registrado por': r.teacherName || '',
+                'Hora': r.fullStr || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Historial');
+            XLSX.writeFile(wb, `historial-tfk-${getTodayISO()}.xlsx`);
+            showToast('Historial exportado a Excel');
         });
 
         // ======================== PANEL ADMIN ========================
