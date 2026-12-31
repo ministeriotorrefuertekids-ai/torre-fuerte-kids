@@ -782,7 +782,7 @@
     </div>
 
     <!-- ======================== MODAL DE CONFIRMACIÓN (ELIMINAR) ======================== -->
-    <div id="confirmDeleteModal" style="display: none;" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+    <div id="confirmDeleteModal" style="display: none;" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 text-center animate-fade">
             <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-pink-100 flex items-center justify-center text-2xl">
                 🗑️
@@ -894,15 +894,20 @@
         // Modal de confirmación personalizado (reemplaza confirm())
         let pendingConfirmAction = null;
         function openConfirmDeleteModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirmDeleteModal');
+            if (!modal) return;
             document.getElementById('confirmDeleteTitle').textContent = title;
             document.getElementById('confirmDeleteMsg').textContent = message;
             pendingConfirmAction = onConfirm;
-            document.getElementById('confirmDeleteModal').style.display = 'flex';
+            modal.style.display = 'flex';
         }
         function closeConfirmDeleteModal() {
-            document.getElementById('confirmDeleteModal').style.display = 'none';
+            const modal = document.getElementById('confirmDeleteModal');
+            if (modal) modal.style.display = 'none';
             pendingConfirmAction = null;
         }
+        window.openConfirmDeleteModal = openConfirmDeleteModal;
+        window.closeConfirmDeleteModal = closeConfirmDeleteModal;
         document.getElementById('confirmDeleteCancelBtn').addEventListener('click', closeConfirmDeleteModal);
         document.getElementById('confirmDeleteOkBtn').addEventListener('click', () => {
             if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
