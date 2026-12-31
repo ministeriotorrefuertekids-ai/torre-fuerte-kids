@@ -1598,6 +1598,178 @@
         document.getElementById('filterHistoryTeacher').addEventListener('input', renderHistory);
         document.getElementById('filterHistoryChild').addEventListener('input', renderHistory);
 
+        // ======================== EDITAR REGISTRO (SUBMIT) ========================
+        document.getElementById('editRecordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editRecordId').value;
+            const status = document.getElementById('editRecordStatus').value;
+            const bible = document.getElementById('editRecordBible').checked;
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            rec.status = status;
+            rec.bible = status === 'absent' ? false : bible;
+            saveData();
+            closeEditRecordModal();
+            renderAll();
+            showToast('Registro actualizado');
+        });
+
+        // ======================== EXPORTAR / IMPORTAR EXCEL, CSV Y PDF ========================
+        function downloadCSV(filename, rows) {
+            const csv = rows.map(row => row.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function getFilteredDirectoryList() {
+            const q = document.getElementById('filterDirSearch').value.trim().toLowerCase();
+            const room = document.getElementById('filterDirRoom').value;
+            const gender = document.getElementById('filterDirGender').value;
+            return children.filter(c => {
+                const matchQ = !q || c.fullName.toLowerCase().includes(q) || (c.tutor || '').toLowerCase().includes(q);
+                const matchRoom = room === 'Todas' || c.room === room;
+                const cGender = c.gender || 'Sin especificar';
+                const matchGender = gender === 'Todos' || cGender === gender;
+                return matchQ && matchRoom && matchGender;
+            });
+        }
+
+        // Plantilla Excel (Descargar)
+        document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') {
+                showToast('No se pudo cargar la librería Excel', '⚠️');
+                return;
+            }
+            const sample = [
+                { 'Nombre Completo': 'Mateo Pérez', 'Clase': 'PARVULITOS (3-5 AÑOS)', 'Sexo': 'Hombre', 'Fecha de Nacimiento': '2021-05-10', 'Tutor': 'María Gómez', 'Observaciones': 'Ninguna' },
+                { 'Nombre Completo': 'Lucía Torres', 'Clase': 'PRINCIPIANTES (6-8 AÑOS)', 'Sexo': 'Mujer', 'Fecha de Nacimiento': '2018-09-22', 'Tutor': 'Carlos Torres', 'Observaciones': '' }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sample);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Plantilla Niños');
+            XLSX.writeFile(wb, 'plantilla-torre-fuerte-kids.xlsx');
+            showToast('Plantilla Excel descargada');
+        });
+
+        // Imprimir Plantilla
+        document.getElementById('printTemplateBtn').addEventListener('click', () => {
+            window.print();
+        });
+
+        // Subir / Importar Archivo Excel
+        document.getElementById('importExcelInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('No se pudo cargar la librería Excel', '⚠️');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = new Uint8Array(ev.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+                    let added = 0;
+                    rows.forEach(row => {
+                        const fullName = String(row['Nombre Completo'] || row['Nombre'] || row['nombre'] || '').trim();
+                        if (!fullName) return;
+                        const roomRaw = String(row['Clase'] || row['clase'] || 'PARVULITOS (3-5 AÑOS)').trim().toUpperCase();
+                        let room = 'PARVULITOS (3-5 AÑOS)';
+                        if (roomRaw.includes('PRINCIPIANTES')) room = 'PRINCIPIANTES (6-8 AÑOS)';
+                        else if (roomRaw.includes('PRIMARIOS')) room = 'PRIMARIOS (9 A 12 AÑOS)';
+                        const genderRaw = String(row['Sexo'] || row['sexo'] || '').trim().toLowerCase();
+                        const gender = genderRaw.startsWith('h') || genderRaw.startsWith('m') && genderRaw.includes('asc') ? 'Hombre' : genderRaw.startsWith('f') || genderRaw.includes('ujer') ? 'Mujer' : '';
+                        const birthDate = String(row['Fecha de Nacimiento'] || row['Nacimiento'] || '').trim();
+                        const tutor = String(row['Tutor'] || row['tutor'] || '').trim();
+                        const notes = String(row['Observaciones'] || row['observaciones'] || '').trim();
+                        children.push({
+                            id: 'child_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            fullName, room, gender, birthDate, tutor, notes
+                        });
+                        added++;
+                    });
+                    saveData();
+                    renderAll();
+                    showToast(`${added} niños importados desde Excel`);
+                } catch {
+                    showToast('Error al leer el archivo Excel', '⚠️');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = '';
+        });
+
+        // Directorio: Imprimir / PDF, Excel, CSV
+        document.getElementById('printDirBtn').addEventListener('click', () => window.print());
+        document.getElementById('exportDirXlsxBtn').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') {
+                showToast('No se pudo cargar la librería Excel', '⚠️');
+                return;
+            }
+            const list = getFilteredDirectoryList().map(c => ({
+                'Nombre': c.fullName,
+                'Sexo': c.gender || '',
+                'F. Nacimiento': c.birthDate ? formatISOToDMY(c.birthDate) : '',
+                'Edad': getChildDisplayAge(c),
+                'Clase': c.room,
+                'Tutor': c.tutor || '',
+                'Observaciones': c.notes || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(list);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Directorio');
+            XLSX.writeFile(wb, `directorio-tfk-${getTodayISO()}.xlsx`);
+            showToast('Directorio exportado a Excel');
+        });
+        document.getElementById('exportDirCsvBtn').addEventListener('click', () => {
+            const list = getFilteredDirectoryList();
+            const rows = [
+                ['Nombre', 'Sexo', 'F. Nacimiento', 'Edad', 'Clase', 'Tutor', 'Observaciones'],
+                ...list.map(c => [c.fullName, c.gender || '', c.birthDate ? formatISOToDMY(c.birthDate) : '', getChildDisplayAge(c), c.room, c.tutor || '', c.notes || ''])
+            ];
+            downloadCSV(`directorio-tfk-${getTodayISO()}.csv`, rows);
+            showToast('Directorio exportado a CSV');
+        });
+
+        // Historial: Imprimir / PDF, Excel, CSV
+        document.getElementById('printHistoryBtn').addEventListener('click', () => window.print());
+        document.getElementById('exportHistoryXlsxBtn').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') {
+                showToast('No se pudo cargar la librería Excel', '⚠️');
+                return;
+            }
+            const list = getFilteredHistory().map(r => ({
+                'Fecha': formatISOToDMY(r.date),
+                'Niño': r.childName,
+                'Clase': r.room,
+                'Asistencia': r.status === 'present' ? 'Asistió' : 'Faltó',
+                'Biblia': r.bible ? 'Sí' : 'No',
+                'Registrado por': r.teacherName || '',
+                'Hora': r.fullStr || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(list);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Historial');
+            XLSX.writeFile(wb, `historial-tfk-${getTodayISO()}.xlsx`);
+            showToast('Historial exportado a Excel');
+        });
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            const list = getFilteredHistory();
+            const rows = [
+                ['Fecha', 'Niño', 'Clase', 'Asistencia', 'Biblia', 'Registrado por', 'Hora'],
+                ...list.map(r => [formatISOToDMY(r.date), r.childName, r.room, r.status === 'present' ? 'Asistió' : 'Faltó', r.bible ? 'Sí' : 'No', r.teacherName || '', r.fullStr || ''])
+            ];
+            downloadCSV(`historial-tfk-${getTodayISO()}.csv`, rows);
+            showToast('Historial exportado a CSV');
+        });
+
         // Iniciar UI
         applySessionUI();
     </script>
