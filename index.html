@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torre Fuerte Kids - Control de Asistencia y Biblias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        tfBlue: '#1D3E8A',
+                        tfSky: '#35A8E0',
+                        tfYellow: '#F8CF4B',
+                        tfRed: '#E33E4B',
+                        tfPink: '#EC268F',
+                        tfPurple: '#7E3AF2',
+                        tfGreen: '#10B981',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #EFF6FF 0%, #FFFBEB 50%, #F0F9FF 100%);
+            min-height: 100vh;
+        }
+        .kids-card {
+            background: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 14px -2px rgba(29, 62, 138, 0.08);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .kids-card:hover {
+            box-shadow: 0 8px 20px -4px rgba(29, 62, 138, 0.12);
+        }
+        .tab-btn {
+            transition: all 0.2s ease;
+        }
+        .tab-btn.active {
+            background: #1D3E8A;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(29, 62, 138, 0.25);
+        }
+        .tab-btn:not(.active) {
+            background: #ffffff;
+            color: #1D3E8A;
+            border: 2px solid #E2E8F0;
+        }
+        .tab-btn:not(.active):hover {
+            background: #F0F9FF;
+            border-color: #35A8E0;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade {
+            animation: fadeIn 0.25s ease forwards;
+        }
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 100;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Notificación Toast (reemplaza alert()) -->
+    <div id="toast" class="toast bg-tfBlue text-white px-5 py-3 rounded-2xl shadow-xl font-semibold text-sm flex items-center gap-2 max-w-xs">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">Acción completada</span>
+    </div>
+
+    <!-- ======================== PANTALLA DE INICIO DE SESIÓN ======================== -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-sky-200 via-tfSky to-blue-600">
+        <div class="w-full max-w-md bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl border-4 border-tfYellow p-6 sm:p-8 animate-fade">
+            <!-- Logo Original Torre Fuerte Kids -->
+            <div class="flex justify-center mb-4">
+                <svg viewBox="0 0 220 220" class="w-36 h-36 sm:w-40 sm:h-40 drop-shadow-md" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Torre Fuerte Kids">
+                    <!-- Borde celeste exterior -->
+                    <circle cx="110" cy="110" r="106" fill="#C4E9F7"/>
+                    <!-- Fondo amarillo principal -->
+                    <circle cx="110" cy="110" r="99" fill="#F6CE55"/>
+                    <!-- Pespunte rojo circular -->
+                    <circle cx="110" cy="110" r="93" fill="none" stroke="#D94A4A" stroke-width="2.5" stroke-dasharray="7 6"/>
+                    <!-- Círculos decorativos -->
+                    <circle cx="38" cy="155" r="17" fill="#77B866" opacity="0.85"/>
+                    <circle cx="190" cy="115" r="11" fill="#EC268F"/>
+                    <circle cx="184" cy="155" r="22" fill="#E9B84A" opacity="0.6"/>
+                    <circle cx="62" cy="196" r="8" fill="#5D1B6E"/>
+                    <circle cx="110" cy="202" r="18" fill="#2A3B8F"/>
+                    <!-- Nube izquierda -->
+                    <g fill="#FFFFFF" opacity="0.95">
+                        <ellipse cx="42" cy="86" rx="18" ry="8"/>
+                        <circle cx="35" cy="81" r="7"/>
+                        <circle cx="46" cy="79" r="9"/>
+                    </g>
+                    <!-- Nube derecha -->
+                    <g fill="#FFFFFF" opacity="0.95">
+                        <ellipse cx="164" cy="65" rx="21" ry="9"/>
+                        <circle cx="155" cy="60" r="8"/>
+                        <circle cx="167" cy="57" r="10"/>
+                        <circle cx="177" cy="62" r="6"/>
+                    </g>
+                    <!-- Torre -->
+                    <path d="M58 122 L66 64 L60 60 L60 44 L73 44 L73 53 L83 53 L83 44 L96 44 L96 53 L106 53 L106 44 L118 44 L118 60 L112 64 L117 104"
+                          fill="#F6CE55" stroke="#1D3E8A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+                    <path d="M108 69 L126 71 M106 78 L120 79" stroke="#1D3E8A" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Paloma celeste -->
+                    <path d="M126 96 C132 82, 130 74, 132 68 C142 75, 146 84, 143 92 C152 84, 160 83, 165 88 C158 92, 155 100, 148 104 C138 109, 128 105, 122 100 C128 100, 132 98, 126 96 Z"
+                          fill="none" stroke="#28A3DE" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+                    <!-- Texto TORRE FUERTE -->
+                    <text x="115" y="122" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-weight="700" font-size="27" fill="#1D3E8A">TORRE</text>
+                    <text x="108" y="146" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-weight="700" font-size="25" fill="#1D3E8A">FUERTE</text>
+                    <!-- Nube blanca de Kids -->
+                    <path d="M62 178 C50 178, 48 160, 62 158 C65 147, 82 146, 88 153 C95 142, 118 142, 126 152 C138 147, 150 155, 148 163 C162 162, 164 180, 148 182 C138 190, 115 190, 108 185 C96 194, 72 190, 62 178 Z" fill="#FFFFFF"/>
+                    <!-- Bloques de colores k i d s -->
+                    <rect x="68" y="156" width="21" height="24" rx="2" fill="#E85A1A" transform="rotate(-10 78 168)"/>
+                    <text x="78.5" y="175" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFFFFF" transform="rotate(-10 78 168)">k</text>
+                    <rect x="92" y="153" width="12" height="25" rx="2" fill="#28A3DE" transform="rotate(6 98 165)"/>
+                    <text x="98" y="173" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFFFFF" transform="rotate(6 98 165)">i</text>
+                    <rect x="106" y="153" width="20" height="25" rx="2" fill="#EC268F" transform="rotate(-8 116 165)"/>
+                    <text x="116" y="173" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFFFFF" transform="rotate(-8 116 165)">d</text>
+                    <rect x="128" y="156" width="18" height="23" rx="2" fill="#89C441" transform="rotate(8 137 167)"/>
+                    <text x="137" y="174" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF" transform="rotate(8 137 167)">s</text>
+                </svg>
+            </div>
+
+            <div class="text-center mb-6">
+                <h1 class="font-display text-2xl sm:text-3xl font-bold text-tfBlue">Torre Fuerte Kids</h1>
+                <p class="text-slate-500 text-sm font-medium mt-1">Control de Asistencia y Biblias</p>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="loginUsername" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Usuario</label>
+                    <input type="text" id="loginUsername" required autocomplete="username" placeholder="Ingresa tu usuario"
+                           class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Contraseña</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Ingresa tu contraseña"
+                           class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                </div>
+                <div id="loginError" class="hidden bg-pink-50 border border-pink-200 text-tfPink text-xs font-bold rounded-xl px-4 py-2.5 text-center">
+                    Usuario o contraseña incorrectos. Inténtalo de nuevo.
+                </div>
+                <button type="submit"
+                        class="w-full bg-tfBlue hover:bg-blue-900 text-white font-display font-bold text-base py-3.5 rounded-xl shadow-lg hover:shadow-xl transition active:scale-[0.99]">
+                    Ingresar al Sistema
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================== APLICACIÓN PRINCIPAL ======================== -->
+    <div id="mainApp" style="display: none;" class="min-h-screen flex flex-col">
+
+        <!-- ENCABEZADO -->
+        <header class="bg-gradient-to-r from-tfBlue via-blue-800 to-tfSky text-white border-b-4 border-tfYellow sticky top-0 z-30 shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <!-- Logo Original en el Header -->
+                    <svg viewBox="0 0 220 220" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Torre Fuerte Kids">
+                        <circle cx="110" cy="110" r="106" fill="#C4E9F7"/>
+                        <circle cx="110" cy="110" r="99" fill="#F6CE55"/>
+                        <circle cx="110" cy="110" r="93" fill="none" stroke="#D94A4A" stroke-width="2.5" stroke-dasharray="7 6"/>
+                        <circle cx="38" cy="155" r="17" fill="#77B866" opacity="0.85"/>
+                        <circle cx="190" cy="115" r="11" fill="#EC268F"/>
+                        <circle cx="184" cy="155" r="22" fill="#E9B84A" opacity="0.6"/>
+                        <circle cx="62" cy="196" r="8" fill="#5D1B6E"/>
+                        <circle cx="110" cy="202" r="18" fill="#2A3B8F"/>
+                        <g fill="#FFFFFF" opacity="0.95">
+                            <ellipse cx="42" cy="86" rx="18" ry="8"/>
+                            <circle cx="35" cy="81" r="7"/>
+                            <circle cx="46" cy="79" r="9"/>
+                        </g>
+                        <g fill="#FFFFFF" opacity="0.95">
+                            <ellipse cx="164" cy="65" rx="21" ry="9"/>
+                            <circle cx="155" cy="60" r="8"/>
+                            <circle cx="167" cy="57" r="10"/>
+                            <circle cx="177" cy="62" r="6"/>
+                        </g>
+                        <path d="M58 122 L66 64 L60 60 L60 44 L73 44 L73 53 L83 53 L83 44 L96 44 L96 53 L106 53 L106 44 L118 44 L118 60 L112 64 L117 104"
+                              fill="#F6CE55" stroke="#1D3E8A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+                        <path d="M126 96 C132 82, 130 74, 132 68 C142 75, 146 84, 143 92 C152 84, 160 83, 165 88 C158 92, 155 100, 148 104 C138 109, 128 105, 122 100 C128 100, 132 98, 126 96 Z"
+                              fill="none" stroke="#28A3DE" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+                        <text x="115" y="122" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-weight="700" font-size="27" fill="#1D3E8A">TORRE</text>
+                        <text x="108" y="146" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-weight="700" font-size="25" fill="#1D3E8A">FUERTE</text>
+                        <path d="M62 178 C50 178, 48 160, 62 158 C65 147, 82 146, 88 153 C95 142, 118 142, 126 152 C138 147, 150 155, 148 163 C162 162, 164 180, 148 182 C138 190, 115 190, 108 185 C96 194, 72 190, 62 178 Z" fill="#FFFFFF"/>
+                        <rect x="68" y="156" width="21" height="24" rx="2" fill="#E85A1A" transform="rotate(-10 78 168)"/>
+                        <text x="78.5" y="175" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFFFFF" transform="rotate(-10 78 168)">k</text>
+                        <rect x="92" y="153" width="12" height="25" rx="2" fill="#28A3DE" transform="rotate(6 98 165)"/>
+                        <text x="98" y="173" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFFFFF" transform="rotate(6 98 165)">i</text>
+                        <rect x="106" y="153" width="20" height="25" rx="2" fill="#EC268F" transform="rotate(-8 116 165)"/>
+                        <text x="116" y="173" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#FFFFFF" transform="rotate(-8 116 165)">d</text>
+                        <rect x="128" y="156" width="18" height="23" rx="2" fill="#89C441" transform="rotate(8 137 167)"/>
+                        <text x="137" y="174" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF" transform="rotate(8 137 167)">s</text>
+                    </svg>
+                    <div>
+                        <h1 class="font-display text-xl sm:text-2xl font-bold text-white leading-tight drop-shadow-sm">Torre Fuerte Kids</h1>
+                        <p class="text-[11px] sm:text-xs font-semibold text-sky-100">Control de Asistencia y Biblias</p>
+                    </div>
+                </div>
+
+                <!-- Usuario activo + botón salir -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="bg-white/15 backdrop-blur-sm border border-white/25 rounded-xl px-3 py-1.5 text-right">
+                        <div class="flex items-center gap-1.5 justify-end">
+                            <span id="currentUserRoleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-tfYellow text-tfBlue">Maestro</span>
+                            <span id="currentUserName" class="text-xs sm:text-sm font-bold text-white leading-tight">Usuario</span>
+                        </div>
+                        <p id="liveClock" class="text-[10px] font-medium text-sky-100 leading-tight mt-0.5"></p>
+                    </div>
+                    <button id="openMyAccountBtn" type="button"
+                            class="bg-white/15 hover:bg-tfYellow hover:text-tfBlue text-white border border-white/30 hover:border-tfYellow px-3 py-2 rounded-xl text-xs font-bold transition shadow-sm">
+                        Mi Cuenta
+                    </button>
+                    <button id="logoutBtn" type="button"
+                            class="bg-white/15 hover:bg-tfPink text-white border border-white/30 hover:border-tfPink px-3 py-2 rounded-xl text-xs font-bold transition shadow-sm">
+                        Salir
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- NAVEGACIÓN POR PESTAÑAS -->
+        <nav class="max-w-7xl w-full mx-auto px-4 pt-5 pb-2">
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="tabBtnAttendance" data-tab="attendance" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+                    Pasar Lista
+                </button>
+                <button type="button" id="tabBtnDirectory" data-tab="directory" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+                    Directorio de Niños
+                </button>
+                <button type="button" id="tabBtnHistory" data-tab="history" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+                    Historial y Reportes
+                </button>
+                <button type="button" id="tabBtnAdmin" data-tab="admin" style="display: none;" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+                    Panel Admin
+                </button>
+                <button type="button" id="tabBtnBackup" data-tab="backup" style="display: none;" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+                    Respaldo
+                </button>
+            </div>
+        </nav>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="max-w-7xl w-full mx-auto px-4 py-4 flex-1">
+
+            <!-- ==================== VISTA 1: PASAR LISTA ==================== -->
+            <section id="viewAttendance" class="space-y-5 animate-fade">
+                <!-- Barra de control -->
+                <div class="kids-card p-4 sm:p-5 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label for="attendanceDate" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Fecha</label>
+                        <input type="date" id="attendanceDate"
+                               class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                    </div>
+                    <div>
+                        <label for="activeClassFilter" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Clase</label>
+                        <select id="activeClassFilter"
+                                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                            <option value="Todas">Todas las clases</option>
+                            <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
+                            <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
+                            <option value="PRIMARIOS (9 A 12 AÑOS)">⭐ PRIMARIOS (9 A 12 AÑOS)</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="searchAttendance" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Buscar niño</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="searchAttendance" placeholder="Escribe el nombre del niño o tutor..."
+                                   class="flex-1 rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                            <button type="button" id="openAddChildFromAttendanceBtn"
+                                    class="bg-tfBlue hover:bg-blue-900 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition whitespace-nowrap">
+                                + Agregar Niño
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aviso de fecha pasada -->
+                <div id="pastDateBanner" class="hidden bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                    <span>⚠️ Estás viendo o editando la asistencia del <span id="pastDateLabel"></span></span>
+                    <button type="button" id="goTodayBtn" class="bg-amber-400 hover:bg-amber-500 text-tfBlue px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                        Volver a Hoy
+                    </button>
+                </div>
+
+                <!-- Tarjetas de resumen -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="kids-card p-3.5 border border-slate-200 text-center">
+                        <p class="text-[11px] font-bold text-slate-500 uppercase">Total</p>
+                        <p id="statTotal" class="font-display text-2xl font-bold text-tfBlue">0</p>
+                    </div>
+                    <div class="kids-card p-3.5 border border-emerald-200 bg-emerald-50/50 text-center">
+                        <p class="text-[11px] font-bold text-emerald-700 uppercase">Asistieron</p>
+                        <p id="statPresent" class="font-display text-2xl font-bold text-emerald-600">0</p>
+                    </div>
+                    <div class="kids-card p-3.5 border border-pink-200 bg-pink-50/50 text-center">
+                        <p class="text-[11px] font-bold text-tfPink uppercase">Faltaron</p>
+                        <p id="statAbsent" class="font-display text-2xl font-bold text-tfPink">0</p>
+                    </div>
+                    <div class="kids-card p-3.5 border border-amber-200 bg-amber-50/50 text-center">
+                        <p class="text-[11px] font-bold text-amber-700 uppercase">Biblias</p>
+                        <p id="statBible" class="font-display text-2xl font-bold text-amber-600">0</p>
+                    </div>
+                </div>
+
+                <!-- Cuadrícula de niños -->
+                <div id="attendanceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                <div id="attendanceEmpty" class="hidden kids-card p-8 border border-slate-200 text-center text-slate-400 font-semibold">
+                    No hay niños que coincidan con el filtro. Usa el botón <strong>+ Agregar Niño</strong> para registrar uno.
+                </div>
+            </section>
+
+            <!-- ==================== VISTA 2: DIRECTORIO DE NIÑOS ==================== -->
+            <section id="viewDirectory" style="display: none;" class="space-y-5 animate-fade">
+                <div class="kids-card p-4 sm:p-5 border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-display text-xl font-bold text-tfBlue">Directorio de Niños</h2>
+                            <p class="text-xs text-slate-500 font-medium">Administra la lista completa de niños registrados.</p>
+                        </div>
+                        <button type="button" id="openAddChildBtn"
+                                class="bg-tfBlue hover:bg-blue-900 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition">
+                            + Agregar Niño
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="filterDirSearch" placeholder="Buscar por nombre o tutor..."
+                               class="rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                        <select id="filterDirRoom"
+                                class="rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                            <option value="Todas">Todas las clases</option>
+                            <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
+                            <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
+                            <option value="PRIMARIOS (9 A 12 AÑOS)">⭐ PRIMARIOS (9 A 12 AÑOS)</option>
+                        </select>
+                        <select id="filterDirGender"
+                                class="rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                            <option value="Todos">Todos (H / M)</option>
+                            <option value="Hombre">👦 Hombre</option>
+                            <option value="Mujer">👧 Mujer</option>
+                            <option value="Sin especificar">Sin especificar</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 text-xs font-bold">
+                        <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700">Total: <span id="dirTotalCount">0</span></span>
+                        <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800">👦 Hombres: <span id="dirBoysCount">0</span></span>
+                        <span class="px-3 py-1 rounded-full bg-pink-100 text-tfPink">👧 Mujeres: <span id="dirGirlsCount">0</span></span>
+                    </div>
+                </div>
+
+                <!-- Tabla del directorio -->
+                <div class="kids-card border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3">Nombre Completo</th>
+                                    <th class="px-4 py-3">Sexo</th>
+                                    <th class="px-4 py-3">F. Nacimiento</th>
+                                    <th class="px-4 py-3">Edad</th>
+                                    <th class="px-4 py-3">Clase</th>
+                                    <th class="px-4 py-3">Tutor</th>
+                                    <th class="px-4 py-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="directoryTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VISTA 3: HISTORIAL Y REPORTES ==================== -->
+            <section id="viewHistory" style="display: none;" class="space-y-5 animate-fade">
+                <div class="kids-card p-4 sm:p-5 border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-display text-xl font-bold text-tfBlue">Historial y Reportes</h2>
+                            <p class="text-xs text-slate-500 font-medium">Filtra registros por fecha, clase, usuario o niño y exporta a CSV.</p>
+                        </div>
+                        <button type="button" id="exportCsvBtn"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition">
+                            Exportar CSV
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label for="filterHistoryDate" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Fecha</label>
+                            <input type="date" id="filterHistoryDate"
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label for="filterHistoryRoom" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Clase</label>
+                            <select id="filterHistoryRoom"
+                                    class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                                <option value="Todas">Todas las clases</option>
+                                <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
+                                <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
+                                <option value="PRIMARIOS (9 A 12 AÑOS)">⭐ PRIMARIOS (9 A 12 AÑOS)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filterHistoryTeacher" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Registrado por</label>
+                            <input type="text" id="filterHistoryTeacher" placeholder="Nombre del maestro..."
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label for="filterHistoryChild" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Niño</label>
+                            <input type="text" id="filterHistoryChild" placeholder="Nombre del niño..."
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky focus:bg-white transition">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kids-card border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3">Fecha</th>
+                                    <th class="px-4 py-3">Niño</th>
+                                    <th class="px-4 py-3">Clase</th>
+                                    <th class="px-4 py-3">Asistencia</th>
+                                    <th class="px-4 py-3">Biblia</th>
+                                    <th class="px-4 py-3">Registrado por</th>
+                                    <th class="px-4 py-3">Hora</th>
+                                    <th class="px-4 py-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VISTA 4: PANEL ADMIN (SOLO ADMINISTRADOR) ==================== -->
+            <section id="viewAdmin" style="display: none;" class="space-y-5 animate-fade">
+                <div class="kids-card p-4 sm:p-5 border border-slate-200 space-y-4">
+                    <div>
+                        <h2 class="font-display text-xl font-bold text-tfBlue">Panel Admin — Gestión de Maestros y Auxiliares</h2>
+                        <p class="text-xs text-slate-500 font-medium">Crea, edita o elimina cuentas, cambia sus roles y asigna clases. Solo visible para el Administrador.</p>
+                    </div>
+                    <form id="teacherForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                        <input type="hidden" id="teacherEditIndex" value="-1">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nombre Completo</label>
+                            <input type="text" id="teacherNameInput" required placeholder="Ej. Ana López"
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Usuario</label>
+                            <input type="text" id="teacherUserInput" required placeholder="Ej. ana"
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Contraseña</label>
+                            <input type="text" id="teacherPassInput" required placeholder="Contraseña"
+                                   class="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Rol</label>
+                            <select id="teacherRoleInput"
+                                    class="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky">
+                                <option value="teacher">Maestro</option>
+                                <option value="auxiliar">Auxiliar</option>
+                                <option value="admin">Administrador</option>
+                                <option value="otros">Otros</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Clase Asignada</label>
+                            <select id="teacherClassInput"
+                                    class="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:outline-none focus:border-tfSky">
+                                <option value="">Sin asignar / Todas</option>
+                                <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
+                                <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
+                                <option value="PRIMARIOS (9 A 12 AÑOS)">⭐ PRIMARIOS (9 A 12 AÑOS)</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" id="teacherSubmitBtn"
+                                    class="flex-1 bg-tfBlue hover:bg-blue-900 text-white px-3 py-2.5 rounded-xl text-xs font-bold shadow transition">
+                                + Guardar Cuenta
+                            </button>
+                            <button type="button" id="teacherCancelEditBtn" style="display: none;"
+                                    class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2.5 rounded-xl text-xs font-bold transition">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tabla de cuentas -->
+                <div class="kids-card border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3">Nombre</th>
+                                    <th class="px-4 py-3">Usuario</th>
+                                    <th class="px-4 py-3">Contraseña</th>
+                                    <th class="px-4 py-3">Rol</th>
+                                    <th class="px-4 py-3">Clase Asignada</th>
+                                    <th class="px-4 py-3">Datos Personales</th>
+                                    <th class="px-4 py-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teachersTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Resumen de actividad por usuario -->
+                <div class="kids-card p-4 sm:p-5 border border-slate-200">
+                    <h3 class="font-display text-lg font-bold text-tfBlue mb-3">Resumen de Actividad</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-2.5">Usuario / Nombre</th>
+                                    <th class="px-4 py-2.5">Registros realizados</th>
+                                    <th class="px-4 py-2.5">Último registro</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activityTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VISTA 5: RESPALDO (SOLO ADMIN) ==================== -->
+            <section id="viewBackup" style="display: none;" class="space-y-5 animate-fade">
+                <div class="kids-card p-5 sm:p-6 border border-slate-200 space-y-4">
+                    <h2 class="font-display text-xl font-bold text-tfBlue">Respaldo y Restauración</h2>
+                    <p class="text-sm text-slate-600">Descarga una copia de seguridad en formato JSON con todos los niños, asistencias y cuentas de usuario.</p>
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" id="downloadBackupBtn"
+                                class="bg-tfBlue hover:bg-blue-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition">
+                            Descargar Respaldo JSON
+                        </button>
+                        <label class="cursor-pointer bg-sky-50 hover:bg-sky-100 text-tfBlue border-2 border-tfSky px-5 py-2.5 rounded-xl text-sm font-bold transition">
+                            Restaurar Respaldo JSON
+                            <input type="file" id="importBackupInput" accept="application/json" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ======================== MODAL AGREGAR / EDITAR NIÑO ======================== -->
+    <div id="childModal" style="display: none;" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 animate-fade">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="childModalTitle" class="font-display text-xl font-bold text-tfBlue">Agregar Niño</h3>
+                <button type="button" onclick="closeChildModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
+            </div>
+            <form id="childForm" class="space-y-3">
+                <input type="hidden" id="childEditId">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre completo</label>
+                    <input type="text" id="childFullName" required placeholder="Ej. Mateo Pérez"
+                           class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Clase</label>
+                        <select id="childRoom" required
+                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                            <option value="PARVULITOS (3-5 AÑOS)">🧸 PARVULITOS (3-5 AÑOS)</option>
+                            <option value="PRINCIPIANTES (6-8 AÑOS)">🚀 PRINCIPIANTES (6-8 AÑOS)</option>
+                            <option value="PRIMARIOS (9 A 12 AÑOS)">⭐ PRIMARIOS (9 A 12 AÑOS)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Sexo (opcional)</label>
+                        <select id="childGender"
+                                class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                            <option value="">-- Sin especificar --</option>
+                            <option value="Hombre">👦 Hombre (Niño)</option>
+                            <option value="Mujer">👧 Mujer (Niña)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Fecha de nacimiento</label>
+                        <input type="date" id="childBirthDate"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre del Tutor</label>
+                        <input type="text" id="childTutor" placeholder="Ej. María Gómez"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeChildModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-tfBlue hover:bg-blue-900 text-white text-sm font-bold shadow">Guardar Niño</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================== MODAL EDITAR REGISTRO ======================== -->
+    <div id="editRecordModal" style="display: none;" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 animate-fade">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-xl font-bold text-tfBlue">Editar Registro</h3>
+                <button type="button" onclick="closeEditRecordModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
+            </div>
+            <form id="editRecordForm" class="space-y-3">
+                <input type="hidden" id="editRecordId">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Estado de asistencia</label>
+                    <select id="editRecordStatus"
+                            class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                        <option value="present">Asistió</option>
+                        <option value="absent">Faltó</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer pt-1">
+                    <input type="checkbox" id="editRecordBible" class="w-4 h-4 accent-tfYellow">
+                    Trajo Biblia
+                </label>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeEditRecordModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-tfBlue hover:bg-blue-900 text-white text-sm font-bold shadow">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================== MODAL MI CUENTA ======================== -->
+    <div id="myAccountModal" style="display: none;" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 animate-fade max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="font-display text-xl font-bold text-tfBlue">Mi Cuenta</h3>
+                    <p class="text-xs text-slate-500 font-medium">Completa tus datos personales y credenciales de acceso.</p>
+                </div>
+                <button type="button" onclick="closeMyAccountModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
+            </div>
+            <form id="myAccountForm" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombres</label>
+                        <input type="text" id="myAccFirstName" required placeholder="Ej. Ana María"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Apellidos</label>
+                        <input type="text" id="myAccLastName" required placeholder="Ej. López Pérez"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Fecha de Nacimiento</label>
+                        <input type="date" id="myAccBirthDate"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Celular</label>
+                        <input type="tel" id="myAccPhone" placeholder="Ej. 987654321"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Clase Asignada (solo lectura)</label>
+                    <input type="text" id="myAccAssignedClass" readonly
+                           class="w-full rounded-xl border-2 border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-tfBlue cursor-not-allowed">
+                    <p class="text-[11px] text-slate-400 mt-1">Asignada por el administrador. Puedes seguir tomando asistencia en todas las clases.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Usuario</label>
+                        <input type="text" id="myAccUsername" required autocomplete="username" placeholder="Escribe tu usuario"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Contraseña</label>
+                        <input type="text" id="myAccPassword" required autocomplete="new-password" placeholder="Escribe tu nueva contraseña"
+                               class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-tfSky">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeMyAccountModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-tfBlue hover:bg-blue-900 text-white text-sm font-bold shadow">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Configuración opcional para la nube (Firebase)
+        const PUBLIC_CLOUD_CONFIG = null;
+
+        // Cuentas predeterminadas
+        const DEFAULT_ACCOUNTS = [
+            { username: 'admin',     password: 'admin123',  name: 'Administrador',    role: 'admin' },
+            { username: 'sheyla',    password: 'sheyla',    name: 'Sheyla Mendoza',   role: 'teacher' },
+            { username: 'keyla',     password: 'keyla',     name: 'Keyla Flores',     role: 'teacher' },
+            { username: 'camila',    password: 'camila',    name: 'Camila Rojas',     role: 'teacher' },
+            { username: 'jhade',     password: 'jhade',     name: 'Jhade Yamo',       role: 'teacher' },
+            { username: 'mayte',     password: 'mayte',     name: 'Mayte Urpeque',    role: 'teacher' },
+            { username: 'jaanai',    password: 'jaanai',    name: 'Jaanai Rodrigo',   role: 'teacher' },
+            { username: 'consuelo',  password: 'consuelo',  name: 'Consuelo Vasquez', role: 'teacher' },
+            { username: 'sebastian', password: 'sebastian', name: 'Sebastian Rojas',  role: 'teacher' },
+            { username: 'adriana',   password: 'adriana',   name: 'Adriana Martinez', role: 'teacher' }
+        ];
+
+        const classMeta = {
+            'PARVULITOS (3-5 AÑOS)': { emoji: '🧸', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
+            'PRINCIPIANTES (6-8 AÑOS)': { emoji: '🚀', badge: 'bg-sky-100 text-sky-800 border-sky-300' },
+            'PRIMARIOS (9 A 12 AÑOS)': { emoji: '⭐', badge: 'bg-purple-100 text-purple-800 border-purple-300' }
+        };
+
+        const roleLabels = {
+            admin: { text: 'Administrador', badge: 'bg-purple-100 text-tfPurple' },
+            teacher: { text: 'Maestro', badge: 'bg-sky-100 text-sky-800' },
+            auxiliar: { text: 'Auxiliar', badge: 'bg-emerald-100 text-emerald-700' },
+            otros: { text: 'Otros', badge: 'bg-slate-100 text-slate-700' }
+        };
+
+        function getRoleMeta(role) {
+            return roleLabels[role] || roleLabels.teacher;
+        }
+
+        // Estado de la aplicación
+        let TEACHERS_ACCOUNTS = JSON.parse(localStorage.getItem('tfk_accounts') || 'null') || [...DEFAULT_ACCOUNTS];
+        let children = JSON.parse(localStorage.getItem('tfk_children') || '[]');
+        let records = JSON.parse(localStorage.getItem('tfk_records') || '[]');
+        let currentUser = JSON.parse(sessionStorage.getItem('tfk_session') || 'null');
+
+        function saveData() {
+            localStorage.setItem('tfk_accounts', JSON.stringify(TEACHERS_ACCOUNTS));
+            localStorage.setItem('tfk_children', JSON.stringify(children));
+            localStorage.setItem('tfk_records', JSON.stringify(records));
+        }
+
+        function getTodayISO() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formatISOToDMY(iso) {
+            if (!iso) return '';
+            const parts = iso.split('-');
+            if (parts.length !== 3) return iso;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getChildDisplayAge(child) {
+            if (!child.birthDate) return '';
+            const today = new Date();
+            const birth = new Date(child.birthDate + 'T00:00:00');
+            let age = today.getFullYear() - birth.getFullYear();
+            const m = today.getMonth() - birth.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+            return age >= 0 ? age : '';
+        }
+
+        function showToast(msg, icon = '✅') {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function updateClock() {
+            const el = document.getElementById('liveClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toLocaleDateString('es-PE', { weekday: 'short', day: '2-digit', month: 'short' }) +
+                ' · ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+        }
+        setInterval(updateClock, 15000);
+
+        // ======================== SESIÓN Y NAVEGACIÓN ========================
+        function applySessionUI() {
+            const loginScreen = document.getElementById('loginScreen');
+            const mainApp = document.getElementById('mainApp');
+            if (!currentUser) {
+                loginScreen.style.display = 'flex';
+                mainApp.style.display = 'none';
+                return;
+            }
+            loginScreen.style.display = 'none';
+            mainApp.style.display = 'flex';
+
+            const nameEl = document.getElementById('currentUserName');
+            if (nameEl) nameEl.textContent = currentUser.name;
+            const rMeta = getRoleMeta(currentUser.role);
+            const badgeEl = document.getElementById('currentUserRoleBadge');
+            if (badgeEl) {
+                badgeEl.textContent = rMeta.text;
+                badgeEl.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${rMeta.badge}`;
+            }
+
+            const isAdmin = currentUser.role === 'admin' || (currentUser.username || '').toLowerCase() === 'admin';
+            const adminBtn = document.getElementById('tabBtnAdmin');
+            const backupBtn = document.getElementById('tabBtnBackup');
+            if (adminBtn) adminBtn.style.display = isAdmin ? 'inline-block' : 'none';
+            if (backupBtn) backupBtn.style.display = isAdmin ? 'inline-block' : 'none';
+
+            updateClock();
+            switchTab('attendance');
+            renderAll();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const user = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const pass = document.getElementById('loginPassword').value.trim();
+            const match = TEACHERS_ACCOUNTS.find(a => a.username.toLowerCase() === user && a.password === pass);
+            const errEl = document.getElementById('loginError');
+            if (!match) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            currentUser = match;
+            sessionStorage.setItem('tfk_session', JSON.stringify(currentUser));
+            document.getElementById('loginPassword').value = '';
+            applySessionUI();
+            showToast(`Bienvenido(a), ${currentUser.name}`);
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            currentUser = null;
+            sessionStorage.removeItem('tfk_session');
+            applySessionUI();
+        });
+
+        // ======================== MI CUENTA (AUTOGESTIÓN) ========================
+        function openMyAccountModal() {
+            if (!currentUser) return;
+            const nameParts = (currentUser.name || '').trim().split(/\s+/);
+            const defaultFirst = currentUser.firstName !== undefined ? currentUser.firstName : (nameParts[0] || '');
+            const defaultLast = currentUser.lastName !== undefined ? currentUser.lastName : nameParts.slice(1).join(' ');
+
+            document.getElementById('myAccFirstName').value = defaultFirst;
+            document.getElementById('myAccLastName').value = defaultLast;
+            document.getElementById('myAccBirthDate').value = currentUser.birthDate || '';
+            document.getElementById('myAccPhone').value = currentUser.phone || '';
+            document.getElementById('myAccAssignedClass').value = currentUser.assignedClass || 'Sin asignar / Todas las clases';
+            document.getElementById('myAccUsername').value = currentUser.username;
+            document.getElementById('myAccPassword').value = currentUser.password;
+            document.getElementById('myAccountModal').style.display = 'flex';
+        }
+        function closeMyAccountModal() {
+            document.getElementById('myAccountModal').style.display = 'none';
+        }
+        window.openMyAccountModal = openMyAccountModal;
+        window.closeMyAccountModal = closeMyAccountModal;
+
+        document.getElementById('openMyAccountBtn').addEventListener('click', openMyAccountModal);
+        document.getElementById('myAccountForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const firstName = document.getElementById('myAccFirstName').value.trim();
+            const lastName = document.getElementById('myAccLastName').value.trim();
+            const birthDate = document.getElementById('myAccBirthDate').value;
+            const phone = document.getElementById('myAccPhone').value.trim();
+            const newUsername = document.getElementById('myAccUsername').value.trim().toLowerCase();
+            const newPassword = document.getElementById('myAccPassword').value.trim();
+
+            if (!firstName || !lastName || !newUsername || !newPassword) {
+                showToast('Completa nombres, apellidos, usuario y contraseña', '⚠️');
+                return;
+            }
+
+            const oldUsername = currentUser.username;
+            const oldName = currentUser.name;
+            const newFullName = `${firstName} ${lastName}`.trim();
+            const idx = TEACHERS_ACCOUNTS.findIndex(a => a.username.toLowerCase() === oldUsername.toLowerCase());
+            if (idx === -1) return;
+
+            const duplicate = TEACHERS_ACCOUNTS.some((a, i) => i !== idx && a.username.toLowerCase() === newUsername);
+            if (duplicate) {
+                showToast('Ese usuario ya está en uso por otra persona', '⚠️');
+                return;
+            }
+
+            const now = new Date();
+            const updatedAt = now.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+                ' · ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+            TEACHERS_ACCOUNTS[idx] = {
+                ...TEACHERS_ACCOUNTS[idx],
+                firstName,
+                lastName,
+                name: newFullName,
+                birthDate,
+                phone,
+                username: newUsername,
+                password: newPassword,
+                updatedAt
+            };
+
+            // Actualizar referencias en el historial para no perder sus registros
+            records.forEach(r => {
+                if ((r.teacherUsername || '').toLowerCase() === oldUsername.toLowerCase() || (r.teacherName || '') === oldName) {
+                    r.teacherUsername = newUsername;
+                    r.teacherName = newFullName;
+                }
+            });
+
+            currentUser = { ...TEACHERS_ACCOUNTS[idx] };
+            sessionStorage.setItem('tfk_session', JSON.stringify(currentUser));
+            saveData();
+            closeMyAccountModal();
+            applySessionUI();
+            showToast('Tus datos y cuenta han sido actualizados');
+        });
+
+        function switchTab(tabName) {
+            const views = {
+                attendance: 'viewAttendance',
+                directory: 'viewDirectory',
+                history: 'viewHistory',
+                admin: 'viewAdmin',
+                backup: 'viewBackup'
+            };
+            Object.entries(views).forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = key === tabName ? 'block' : 'none';
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+            renderAll();
+        }
+        window.switchTab = switchTab;
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // ======================== RENDER GENERAL ========================
+        function renderAll() {
+            updatePastDateBanner();
+            renderStats();
+            renderAttendance();
+            renderDirectory();
+            renderHistory();
+            if (currentUser && currentUser.role === 'admin') {
+                renderAdmin();
+            }
+        }
+
+        function updatePastDateBanner() {
+            const dateInput = document.getElementById('attendanceDate');
+            const banner = document.getElementById('pastDateBanner');
+            const label = document.getElementById('pastDateLabel');
+            if (!dateInput || !banner) return;
+            const today = getTodayISO();
+            if (dateInput.value && dateInput.value !== today) {
+                label.textContent = formatISOToDMY(dateInput.value);
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function getFilteredAttendanceChildren() {
+            const room = document.getElementById('activeClassFilter').value;
+            const q = document.getElementById('searchAttendance').value.trim().toLowerCase();
+            return children.filter(c => {
+                const matchRoom = room === 'Todas' || c.room === room;
+                const matchQ = !q || c.fullName.toLowerCase().includes(q) || (c.tutor || '').toLowerCase().includes(q);
+                return matchRoom && matchQ;
+            });
+        }
+
+        function renderStats() {
+            const date = document.getElementById('attendanceDate').value || getTodayISO();
+            const list = getFilteredAttendanceChildren();
+            let present = 0, absent = 0, bible = 0;
+            list.forEach(c => {
+                const rec = records.find(r => r.date === date && r.childId === c.id);
+                if (rec) {
+                    if (rec.status === 'present') present++;
+                    if (rec.status === 'absent') absent++;
+                    if (rec.bible) bible++;
+                }
+            });
+            document.getElementById('statTotal').textContent = list.length;
+            document.getElementById('statPresent').textContent = present;
+            document.getElementById('statAbsent').textContent = absent;
+            document.getElementById('statBible').textContent = bible;
+        }
+
+        function renderAttendance() {
+            const date = document.getElementById('attendanceDate').value || getTodayISO();
+            const list = getFilteredAttendanceChildren();
+            const grid = document.getElementById('attendanceGrid');
+            const empty = document.getElementById('attendanceEmpty');
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = list.map(c => {
+                const rec = records.find(r => r.date === date && r.childId === c.id);
+                const isPresent = rec && rec.status === 'present';
+                const isAbsent = rec && rec.status === 'absent';
+                const hasBible = rec && rec.bible;
+                const meta = classMeta[c.room] || { emoji: '', badge: 'bg-slate-100 text-slate-700 border-slate-200' };
+                const ringClass = isPresent ? 'border-emerald-400 ring-2 ring-emerald-100' : isAbsent ? 'border-pink-300' : 'border-slate-200';
+                const displayAge = getChildDisplayAge(c);
+
+                return `
+                    <div class="kids-card p-4 border-2 ${ringClass} flex flex-col justify-between gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}">
+                                    ${meta.emoji ? `${meta.emoji} ` : ''}${c.room}${displayAge !== '' ? ` · ${displayAge} años` : ''}
+                                </span>
+                                <h3 class="font-display text-lg font-bold text-tfBlue mt-1.5 leading-snug">${c.fullName}</h3>
+                                <p class="text-xs text-slate-500 font-medium">${c.tutor ? `Tutor: ${c.tutor}` : 'Sin tutor registrado'}</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-1">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="recordAction('${c.id}', 'present')"
+                                        class="py-2.5 rounded-xl text-xs font-bold border-2 transition ${isPresent ? 'bg-emerald-500 border-emerald-500 text-white shadow' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'}">
+                                    ✅ Asistió
+                                </button>
+                                <button type="button" onclick="recordAction('${c.id}', 'absent')"
+                                        class="py-2.5 rounded-xl text-xs font-bold border-2 transition ${isAbsent ? 'bg-tfPink border-tfPink text-white shadow' : 'bg-pink-50 border-pink-200 text-tfPink hover:bg-pink-100'}">
+                                    ❌ Faltó
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 pt-0.5">
+                                <span class="text-xs font-bold text-slate-600 shrink-0">📖 Biblia:</span>
+                                <div class="grid grid-cols-2 gap-2 flex-1">
+                                    <button type="button" onclick="recordAction('${c.id}', 'bible_yes')"
+                                            class="py-2 rounded-xl text-xs font-bold border-2 transition ${rec && rec.bible === true ? 'bg-tfYellow border-amber-400 text-tfBlue shadow' : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'}">
+                                        SÍ
+                                    </button>
+                                    <button type="button" onclick="recordAction('${c.id}', 'bible_no')"
+                                            class="py-2 rounded-xl text-xs font-bold border-2 transition ${rec && rec.bible === false ? 'bg-slate-600 border-slate-600 text-white shadow' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                                        NO
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        ${rec ? `<p class="text-[10px] text-slate-400 font-medium text-right">Por ${rec.teacherName} · ${rec.fullStr || ''}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function recordAction(childId, action) {
+            if (!currentUser) return;
+            const date = document.getElementById('attendanceDate').value || getTodayISO();
+            const child = children.find(c => c.id === childId);
+            if (!child) return;
+
+            const now = new Date();
+            const fullStr = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+            let rec = records.find(r => r.date === date && r.childId === childId);
+
+            if (!rec) {
+                rec = {
+                    id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    date,
+                    childId,
+                    childName: child.fullName,
+                    room: child.room,
+                    status: action === 'absent' ? 'absent' : 'present',
+                    bible: action === 'bible_yes' ? true : action === 'bible_no' ? false : false,
+                    teacherName: currentUser.name,
+                    teacherUsername: currentUser.username,
+                    fullStr
+                };
+                records.push(rec);
+            } else {
+                if (action === 'present') rec.status = 'present';
+                if (action === 'absent') { rec.status = 'absent'; rec.bible = false; }
+                if (action === 'bible_yes') {
+                    rec.bible = true;
+                    rec.status = 'present';
+                }
+                if (action === 'bible_no') {
+                    rec.bible = false;
+                }
+                rec.teacherName = currentUser.name;
+                rec.teacherUsername = currentUser.username;
+                rec.fullStr = fullStr;
+            }
+            saveData();
+            renderAll();
+        }
+        window.recordAction = recordAction;
+
+        // ======================== DIRECTORIO DE NIÑOS ========================
+        function renderDirectory() {
+            const q = document.getElementById('filterDirSearch').value.trim().toLowerCase();
+            const room = document.getElementById('filterDirRoom').value;
+            const gender = document.getElementById('filterDirGender').value;
+
+            const filtered = children.filter(c => {
+                const matchQ = !q || c.fullName.toLowerCase().includes(q) || (c.tutor || '').toLowerCase().includes(q);
+                const matchRoom = room === 'Todas' || c.room === room;
+                const cGender = c.gender || 'Sin especificar';
+                const matchGender = gender === 'Todos' || cGender === gender;
+                return matchQ && matchRoom && matchGender;
+            });
+
+            document.getElementById('dirTotalCount').textContent = filtered.length;
+            document.getElementById('dirBoysCount').textContent = filtered.filter(c => c.gender === 'Hombre').length;
+            document.getElementById('dirGirlsCount').textContent = filtered.filter(c => c.gender === 'Mujer').length;
+
+            const tbody = document.getElementById('directoryTableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400 font-semibold">No hay niños registrados con esos filtros.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(c => {
+                const meta = classMeta[c.room] || { emoji: '', badge: 'bg-slate-100 text-slate-700 border-slate-200' };
+                const age = getChildDisplayAge(c);
+                const genderBadge = c.gender === 'Hombre'
+                    ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">👦 Hombre</span>'
+                    : c.gender === 'Mujer'
+                        ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-tfPink">👧 Mujer</span>'
+                        : '<span class="text-xs text-slate-400">—</span>';
+                return `
+                    <tr class="hover:bg-sky-50/50 transition">
+                        <td class="px-4 py-3 font-bold text-tfBlue">${c.fullName}</td>
+                        <td class="px-4 py-3">${genderBadge}</td>
+                        <td class="px-4 py-3 text-slate-600">${c.birthDate ? formatISOToDMY(c.birthDate) : '—'}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-700">${age !== '' ? `${age} años` : '—'}</td>
+                        <td class="px-4 py-3"><span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}">${meta.emoji ? `${meta.emoji} ` : ''}${c.room}</span></td>
+                        <td class="px-4 py-3 text-slate-700">${c.tutor || '—'}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button type="button" onclick="openEditChildModal('${c.id}')" class="text-tfBlue hover:bg-blue-50 px-2.5 py-1.5 rounded-lg text-xs font-bold">Editar</button>
+                            <button type="button" onclick="deleteChild('${c.id}')" class="text-tfPink hover:bg-pink-50 px-2.5 py-1.5 rounded-lg text-xs font-bold">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openAddChildModal() {
+            document.getElementById('childModalTitle').textContent = 'Agregar Niño';
+            document.getElementById('childEditId').value = '';
+            document.getElementById('childForm').reset();
+            document.getElementById('childModal').style.display = 'flex';
+        }
+        function openEditChildModal(id) {
+            const c = children.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('childModalTitle').textContent = 'Editar Niño';
+            document.getElementById('childEditId').value = c.id;
+            document.getElementById('childFullName').value = c.fullName;
+            document.getElementById('childRoom').value = c.room;
+            document.getElementById('childGender').value = c.gender || '';
+            document.getElementById('childBirthDate').value = c.birthDate || '';
+            document.getElementById('childTutor').value = c.tutor || '';
+            document.getElementById('childModal').style.display = 'flex';
+        }
+        function closeChildModal() {
+            document.getElementById('childModal').style.display = 'none';
+        }
+        function deleteChild(id) {
+            children = children.filter(c => c.id !== id);
+            saveData();
+            renderAll();
+            showToast('Niño eliminado', '🗑️');
+        }
+        window.openEditChildModal = openEditChildModal;
+        window.closeChildModal = closeChildModal;
+        window.deleteChild = deleteChild;
+
+        document.getElementById('openAddChildBtn').addEventListener('click', openAddChildModal);
+        document.getElementById('openAddChildFromAttendanceBtn').addEventListener('click', openAddChildModal);
+        document.getElementById('childForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('childEditId').value;
+            const data = {
+                fullName: document.getElementById('childFullName').value.trim(),
+                room: document.getElementById('childRoom').value,
+                gender: document.getElementById('childGender').value,
+                birthDate: document.getElementById('childBirthDate').value,
+                tutor: document.getElementById('childTutor').value.trim()
+            };
+            if (id) {
+                const idx = children.findIndex(c => c.id === id);
+                if (idx >= 0) children[idx] = { ...children[idx], ...data };
+                showToast('Datos del niño actualizados');
+            } else {
+                children.push({ id: 'child_' + Date.now(), ...data });
+                showToast('Niño agregado al directorio');
+            }
+            saveData();
+            closeChildModal();
+            renderAll();
+        });
+
+        // ======================== HISTORIAL Y REPORTES ========================
+        function getFilteredHistory() {
+            const d = document.getElementById('filterHistoryDate').value;
+            const room = document.getElementById('filterHistoryRoom').value;
+            const teacher = document.getElementById('filterHistoryTeacher').value.trim().toLowerCase();
+            const childQ = document.getElementById('filterHistoryChild').value.trim().toLowerCase();
+
+            return records.filter(r => {
+                if (d && r.date !== d) return false;
+                if (room !== 'Todas' && r.room !== room) return false;
+                if (teacher && !(r.teacherName || '').toLowerCase().includes(teacher)) return false;
+                if (childQ && !(r.childName || '').toLowerCase().includes(childQ)) return false;
+                return true;
+            }).sort((a, b) => (b.date + (b.fullStr || '')).localeCompare(a.date + (a.fullStr || '')));
+        }
+
+        function renderHistory() {
+            const list = getFilteredHistory();
+            const tbody = document.getElementById('historyTableBody');
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400 font-semibold">No hay registros que coincidan con el filtro.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(r => `
+                <tr class="hover:bg-sky-50/50 transition">
+                    <td class="px-4 py-3 font-semibold text-slate-700">${formatISOToDMY(r.date)}</td>
+                    <td class="px-4 py-3 font-bold text-tfBlue">${r.childName}</td>
+                    <td class="px-4 py-3 text-xs font-semibold text-slate-600">${r.room}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.status === 'present' ? 'bg-emerald-100 text-emerald-700' : 'bg-pink-100 text-tfPink'}">
+                            ${r.status === 'present' ? 'Asistió' : 'Faltó'}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-xs font-bold">${r.bible ? 'Sí' : 'No'}</td>
+                    <td class="px-4 py-3 text-slate-700">${r.teacherName || '—'}</td>
+                    <td class="px-4 py-3 text-xs text-slate-500">${r.fullStr || '—'}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button type="button" onclick="openEditRecordModal('${r.id}')" class="text-tfBlue hover:bg-blue-50 px-2 py-1 rounded-lg text-xs font-bold">Editar</button>
+                        <button type="button" onclick="deleteRecord('${r.id}')" class="text-tfPink hover:bg-pink-50 px-2 py-1 rounded-lg text-xs font-bold">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openEditRecordModal(id) {
+            const r = records.find(x => x.id === id);
+            if (!r) return;
+            document.getElementById('editRecordId').value = r.id;
+            document.getElementById('editRecordStatus').value = r.status;
+            document.getElementById('editRecordBible').checked = !!r.bible;
+            document.getElementById('editRecordModal').style.display = 'flex';
+        }
+        function closeEditRecordModal() {
+            document.getElementById('editRecordModal').style.display = 'none';
+        }
+        function deleteRecord(id) {
+            records = records.filter(r => r.id !== id);
+            saveData();
+            renderAll();
+            showToast('Registro eliminado', '🗑️');
+        }
+        window.openEditRecordModal = openEditRecordModal;
+        window.closeEditRecordModal = closeEditRecordModal;
+        window.deleteRecord = deleteRecord;
+
+        document.getElementById('editRecordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editRecordId').value;
+            const r = records.find(x => x.id === id);
+            if (r) {
+                r.status = document.getElementById('editRecordStatus').value;
+                r.bible = document.getElementById('editRecordBible').checked;
+                if (r.bible) r.status = 'present';
+                r.teacherName = currentUser ? currentUser.name : r.teacherName;
+                r.fullStr = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+            }
+            saveData();
+            closeEditRecordModal();
+            renderAll();
+            showToast('Registro actualizado');
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            const list = getFilteredHistory();
+            if (list.length === 0) { showToast('No hay registros para exportar', '⚠️'); return; }
+            const headers = ['Fecha', 'Niño', 'Clase', 'Asistencia', 'Biblia', 'Registrado por', 'Hora'];
+            const rows = list.map(r => [
+                formatISOToDMY(r.date),
+                `"${(r.childName || '').replace(/"/g, '""')}"`,
+                `"${(r.room || '').replace(/"/g, '""')}"`,
+                r.status === 'present' ? 'Asistió' : 'Faltó',
+                r.bible ? 'Sí' : 'No',
+                `"${(r.teacherName || '').replace(/"/g, '""')}"`,
+                r.fullStr || ''
+            ].join(','));
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `reporte-tfk-${getTodayISO()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV exportado');
+        });
+
+        // ======================== PANEL ADMIN ========================
+        function renderAdmin() {
+            const teachBody = document.getElementById('teachersTableBody');
+            teachBody.innerHTML = TEACHERS_ACCOUNTS.map((acc, idx) => {
+                const rMeta = getRoleMeta(acc.role);
+                const cMeta = acc.assignedClass ? (classMeta[acc.assignedClass] || { emoji: '', badge: 'bg-slate-100 text-slate-700 border-slate-200' }) : null;
+                const classBadge = acc.assignedClass
+                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${cMeta.badge}">${cMeta.emoji ? `${cMeta.emoji} ` : ''}${acc.assignedClass}</span>`
+                    : `<span class="text-xs text-slate-400">Sin asignar / Todas</span>`;
+                const personalInfo = [
+                    acc.birthDate ? `🎂 ${formatISOToDMY(acc.birthDate)}` : '',
+                    acc.phone ? `📱 ${acc.phone}` : ''
+                ].filter(Boolean).join('<br>') || '<span class="text-xs text-slate-400">—</span>';
+
+                return `
+                    <tr class="hover:bg-sky-50/50 transition">
+                        <td class="px-4 py-3 font-bold text-tfBlue">
+                            ${acc.name}
+                            ${acc.updatedAt ? `<div class="text-[10px] font-semibold text-emerald-600 mt-0.5">Actualizado: ${acc.updatedAt}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-3 font-mono text-xs font-semibold text-slate-700">${acc.username}</td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-600">${acc.password}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${rMeta.badge}">
+                                ${rMeta.text}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">${classBadge}</td>
+                        <td class="px-4 py-3 text-xs text-slate-600 leading-relaxed">${personalInfo}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button type="button" onclick="editTeacherAccount(${idx})" class="text-tfBlue hover:bg-blue-50 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">✏️ Editar</button>
+                            ${acc.role !== 'admin' ? `<button type="button" onclick="deleteTeacherAccount(${idx})" class="text-tfPink hover:bg-pink-50 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">🗑️</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Resumen de actividad
+            const actBody = document.getElementById('activityTableBody');
+            actBody.innerHTML = TEACHERS_ACCOUNTS.map(acc => {
+                const mine = records.filter(r => r.teacherUsername === acc.username || r.teacherName === acc.name);
+                const last = mine.length > 0 ? mine[mine.length - 1] : null;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-bold text-tfBlue">${acc.name} <span class="text-xs font-normal text-slate-400">(${acc.username})</span></td>
+                        <td class="px-4 py-2.5 font-semibold text-slate-700">${mine.length}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-500">${last ? `${formatISOToDMY(last.date)} · ${last.fullStr || ''}` : 'Sin registros aún'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function editTeacherAccount(idx) {
+            const acc = TEACHERS_ACCOUNTS[idx];
+            if (!acc) return;
+            document.getElementById('teacherEditIndex').value = idx;
+            document.getElementById('teacherNameInput').value = acc.name;
+            document.getElementById('teacherUserInput').value = acc.username;
+            document.getElementById('teacherPassInput').value = acc.password;
+            const roleEl = document.getElementById('teacherRoleInput');
+            if (roleEl) roleEl.value = roleLabels[acc.role] ? acc.role : 'teacher';
+            const classEl = document.getElementById('teacherClassInput');
+            if (classEl) classEl.value = acc.assignedClass || '';
+            document.getElementById('teacherSubmitBtn').textContent = '✏️ Actualizar Cuenta';
+            document.getElementById('teacherCancelEditBtn').style.display = 'inline-block';
+            document.getElementById('teacherForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('teacherNameInput').focus();
+        }
+        function deleteTeacherAccount(idx) {
+            if (TEACHERS_ACCOUNTS[idx]?.role === 'admin') return;
+            TEACHERS_ACCOUNTS.splice(idx, 1);
+            saveData();
+            renderAdmin();
+            showToast('Cuenta eliminada', '🗑️');
+        }
+        function resetTeacherForm() {
+            document.getElementById('teacherEditIndex').value = '-1';
+            document.getElementById('teacherForm').reset();
+            document.getElementById('teacherSubmitBtn').textContent = '+ Guardar Cuenta';
+            document.getElementById('teacherCancelEditBtn').style.display = 'none';
+        }
+        window.editTeacherAccount = editTeacherAccount;
+        window.deleteTeacherAccount = deleteTeacherAccount;
+
+        document.getElementById('teacherCancelEditBtn').addEventListener('click', resetTeacherForm);
+        document.getElementById('teacherForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('teacherEditIndex').value, 10);
+            const acc = {
+                name: document.getElementById('teacherNameInput').value.trim(),
+                username: document.getElementById('teacherUserInput').value.trim().toLowerCase(),
+                password: document.getElementById('teacherPassInput').value.trim(),
+                role: document.getElementById('teacherRoleInput').value,
+                assignedClass: document.getElementById('teacherClassInput').value
+            };
+            if (idx >= 0) {
+                TEACHERS_ACCOUNTS[idx] = { ...TEACHERS_ACCOUNTS[idx], ...acc };
+                showToast('Cuenta actualizada');
+            } else {
+                if (TEACHERS_ACCOUNTS.some(a => a.username.toLowerCase() === acc.username)) {
+                    showToast('Ese usuario ya existe', '⚠️');
+                    return;
+                }
+                TEACHERS_ACCOUNTS.push(acc);
+                showToast('Cuenta creada');
+            }
+            saveData();
+            resetTeacherForm();
+            renderAdmin();
+        });
+
+        // ======================== RESPALDO ========================
+        document.getElementById('downloadBackupBtn').addEventListener('click', () => {
+            const payload = { children, records, accounts: TEACHERS_ACCOUNTS, exportedAt: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `respaldo-tfk-${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo descargado');
+        });
+
+        document.getElementById('importBackupInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (Array.isArray(data.children)) children = data.children;
+                    if (Array.isArray(data.records)) records = data.records;
+                    if (Array.isArray(data.accounts)) TEACHERS_ACCOUNTS = data.accounts;
+                    saveData();
+                    renderAll();
+                    showToast('Respaldo restaurado correctamente');
+                } catch {
+                    showToast('Archivo JSON inválido', '⚠️');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        // ======================== EVENTOS DE FILTROS ========================
+        document.getElementById('attendanceDate').value = getTodayISO();
+        document.getElementById('attendanceDate').addEventListener('change', renderAll);
+        document.getElementById('activeClassFilter').addEventListener('change', renderAll);
+        document.getElementById('searchAttendance').addEventListener('input', renderAll);
+        document.getElementById('goTodayBtn').addEventListener('click', () => {
+            document.getElementById('attendanceDate').value = getTodayISO();
+            renderAll();
+        });
+
+        document.getElementById('filterDirSearch').addEventListener('input', renderDirectory);
+        document.getElementById('filterDirRoom').addEventListener('change', renderDirectory);
+        document.getElementById('filterDirGender').addEventListener('change', renderDirectory);
+
+        document.getElementById('filterHistoryDate').addEventListener('change', renderHistory);
+        document.getElementById('filterHistoryRoom').addEventListener('change', renderHistory);
+        document.getElementById('filterHistoryTeacher').addEventListener('input', renderHistory);
+        document.getElementById('filterHistoryChild').addEventListener('input', renderHistory);
+
+        // Iniciar UI
+        applySessionUI();
+    </script>
+</body>
+</html>
