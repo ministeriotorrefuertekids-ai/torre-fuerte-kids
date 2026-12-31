@@ -83,6 +83,18 @@
             transform: translateY(0);
             opacity: 1;
         }
+        @media print {
+            header, nav, #toast, #loginScreen, .no-print, button, label:has(input[type="file"]) {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+            }
+            .kids-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+        }
     </style>
 </head>
 <body class="text-slate-800">
@@ -1641,19 +1653,22 @@
 
         // Plantilla Excel (Descargar)
         document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
-            if (typeof XLSX === 'undefined') {
-                showToast('No se pudo cargar la librería Excel', '⚠️');
-                return;
-            }
-            const sample = [
-                { 'Nombre Completo': 'Mateo Pérez', 'Clase': 'PARVULITOS (3-5 AÑOS)', 'Sexo': 'Hombre', 'Fecha de Nacimiento': '2021-05-10', 'Tutor': 'María Gómez', 'Observaciones': 'Ninguna' },
-                { 'Nombre Completo': 'Lucía Torres', 'Clase': 'PRINCIPIANTES (6-8 AÑOS)', 'Sexo': 'Mujer', 'Fecha de Nacimiento': '2018-09-22', 'Tutor': 'Carlos Torres', 'Observaciones': '' }
+            const headers = ['Nombre Completo', 'Clase', 'Sexo', 'Fecha de Nacimiento', 'Tutor', 'Observaciones'];
+            const sampleRows = [
+                ['Mateo Pérez', 'PARVULITOS (3-5 AÑOS)', 'Hombre', '2021-05-10', 'María Gómez', 'Ninguna'],
+                ['Lucía Torres', 'PRINCIPIANTES (6-8 AÑOS)', 'Mujer', '2018-09-22', 'Carlos Torres', '']
             ];
-            const ws = XLSX.utils.json_to_sheet(sample);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Plantilla Niños');
-            XLSX.writeFile(wb, 'plantilla-torre-fuerte-kids.xlsx');
-            showToast('Plantilla Excel descargada');
+            if (typeof XLSX !== 'undefined') {
+                const sample = sampleRows.map(r => Object.fromEntries(headers.map((h, i) => [h, r[i]])));
+                const ws = XLSX.utils.json_to_sheet(sample);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Plantilla Niños');
+                XLSX.writeFile(wb, 'plantilla-torre-fuerte-kids.xlsx');
+                showToast('Plantilla Excel descargada');
+            } else {
+                downloadCSV('plantilla-torre-fuerte-kids.csv', [headers, ...sampleRows]);
+                showToast('Plantilla descargada en CSV (compatible con Excel)');
+            }
         });
 
         // Imprimir Plantilla
@@ -1709,24 +1724,30 @@
         // Directorio: Imprimir / PDF, Excel, CSV
         document.getElementById('printDirBtn').addEventListener('click', () => window.print());
         document.getElementById('exportDirXlsxBtn').addEventListener('click', () => {
-            if (typeof XLSX === 'undefined') {
-                showToast('No se pudo cargar la librería Excel', '⚠️');
-                return;
+            const rawList = getFilteredDirectoryList();
+            if (typeof XLSX !== 'undefined') {
+                const list = rawList.map(c => ({
+                    'Nombre': c.fullName,
+                    'Sexo': c.gender || '',
+                    'F. Nacimiento': c.birthDate ? formatISOToDMY(c.birthDate) : '',
+                    'Edad': getChildDisplayAge(c),
+                    'Clase': c.room,
+                    'Tutor': c.tutor || '',
+                    'Observaciones': c.notes || ''
+                }));
+                const ws = XLSX.utils.json_to_sheet(list);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Directorio');
+                XLSX.writeFile(wb, `directorio-tfk-${getTodayISO()}.xlsx`);
+                showToast('Directorio exportado a Excel');
+            } else {
+                const rows = [
+                    ['Nombre', 'Sexo', 'F. Nacimiento', 'Edad', 'Clase', 'Tutor', 'Observaciones'],
+                    ...rawList.map(c => [c.fullName, c.gender || '', c.birthDate ? formatISOToDMY(c.birthDate) : '', getChildDisplayAge(c), c.room, c.tutor || '', c.notes || ''])
+                ];
+                downloadCSV(`directorio-tfk-${getTodayISO()}.csv`, rows);
+                showToast('Directorio exportado en CSV (compatible con Excel)');
             }
-            const list = getFilteredDirectoryList().map(c => ({
-                'Nombre': c.fullName,
-                'Sexo': c.gender || '',
-                'F. Nacimiento': c.birthDate ? formatISOToDMY(c.birthDate) : '',
-                'Edad': getChildDisplayAge(c),
-                'Clase': c.room,
-                'Tutor': c.tutor || '',
-                'Observaciones': c.notes || ''
-            }));
-            const ws = XLSX.utils.json_to_sheet(list);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Directorio');
-            XLSX.writeFile(wb, `directorio-tfk-${getTodayISO()}.xlsx`);
-            showToast('Directorio exportado a Excel');
         });
         document.getElementById('exportDirCsvBtn').addEventListener('click', () => {
             const list = getFilteredDirectoryList();
@@ -1741,24 +1762,30 @@
         // Historial: Imprimir / PDF, Excel, CSV
         document.getElementById('printHistoryBtn').addEventListener('click', () => window.print());
         document.getElementById('exportHistoryXlsxBtn').addEventListener('click', () => {
-            if (typeof XLSX === 'undefined') {
-                showToast('No se pudo cargar la librería Excel', '⚠️');
-                return;
+            const rawList = getFilteredHistory();
+            if (typeof XLSX !== 'undefined') {
+                const list = rawList.map(r => ({
+                    'Fecha': formatISOToDMY(r.date),
+                    'Niño': r.childName,
+                    'Clase': r.room,
+                    'Asistencia': r.status === 'present' ? 'Asistió' : 'Faltó',
+                    'Biblia': r.bible ? 'Sí' : 'No',
+                    'Registrado por': r.teacherName || '',
+                    'Hora': r.fullStr || ''
+                }));
+                const ws = XLSX.utils.json_to_sheet(list);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Historial');
+                XLSX.writeFile(wb, `historial-tfk-${getTodayISO()}.xlsx`);
+                showToast('Historial exportado a Excel');
+            } else {
+                const rows = [
+                    ['Fecha', 'Niño', 'Clase', 'Asistencia', 'Biblia', 'Registrado por', 'Hora'],
+                    ...rawList.map(r => [formatISOToDMY(r.date), r.childName, r.room, r.status === 'present' ? 'Asistió' : 'Faltó', r.bible ? 'Sí' : 'No', r.teacherName || '', r.fullStr || ''])
+                ];
+                downloadCSV(`historial-tfk-${getTodayISO()}.csv`, rows);
+                showToast('Historial exportado en CSV (compatible con Excel)');
             }
-            const list = getFilteredHistory().map(r => ({
-                'Fecha': formatISOToDMY(r.date),
-                'Niño': r.childName,
-                'Clase': r.room,
-                'Asistencia': r.status === 'present' ? 'Asistió' : 'Faltó',
-                'Biblia': r.bible ? 'Sí' : 'No',
-                'Registrado por': r.teacherName || '',
-                'Hora': r.fullStr || ''
-            }));
-            const ws = XLSX.utils.json_to_sheet(list);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Historial');
-            XLSX.writeFile(wb, `historial-tfk-${getTodayISO()}.xlsx`);
-            showToast('Historial exportado a Excel');
         });
         document.getElementById('exportCsvBtn').addEventListener('click', () => {
             const list = getFilteredHistory();
